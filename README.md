@@ -29,7 +29,13 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - Plots: magnitude, VSWR, Smith chart, TDR (reflections against distance, with cable type and length estimate), phase, unwrapped phase and group delay, in 1 to 4 plots at once.
   - Calibration: software Short/Open/Load plus optional Through, saved and loaded as JSON, with a default calibration for each model.
   - Analysis: pass/fail masks, up to 8 markers with a bandwidth tool, stored traces, and Touchstone import and export.
-- **tinySA:** spectrum analyser with Low/High input stitching, max/min hold, averaging and a waterfall, plus a signal generator with modulation and sweep.
+- **tinySA spectrum analyser:** settings are grouped like a bench analyser.
+  - Frequency: start/stop, centre/span or zero span, plus Low/High input stitching.
+  - Amplitude: reference level and scale per division.
+  - Bandwidth: RBW, and a VBW that this app applies to the trace in software.
+  - Sweep: points, sweep time, smoothing, continuous/single/hold, and clear/write, max hold, min hold or averaging.
+  - A waterfall shows recent sweeps.
+- **tinySA signal generator:** modulation and sweep.
 - **Colour schemes:** Light, Dark, CRT, Terminal, Cyberpunk, Steampunk and Disney.
 - **Layout:** on a computer (a window at least 1100 px wide, with a mouse) the plots fill the window and the readouts, markers, stored traces and analysis sit in a scrolling column on the right. Two plots go side by side, and three or four in a 2×2 grid. On a phone or narrow window it's a single column. ☰ → Layout can force either.
 
@@ -39,6 +45,6 @@ Only part of this has been tested on real hardware. Some instrument commands are
 
 - NanoVNA text shell: `sweep`, `frequencies`, `data 0/1`, `cal on/off`.
 - NanoVNA V2: binary protocol.
-- tinySA: `scan`, `rbw`, `trace`, `mode`, and the generator commands.
+- tinySA: `scan` (including zero span, where start equals stop), `rbw`, `trace`, `mode`, `sweeptime`, and the generator commands.
 
 If something doesn't work, the status line shows the instrument's replies, which help track down the problem.

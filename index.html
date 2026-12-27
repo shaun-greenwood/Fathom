@@ -165,6 +165,28 @@ body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.rea
 :root[data-theme="disney"] button[aria-pressed="true"]{color:#fff;border-color:#f2c14e;background:linear-gradient(180deg,#ff8fa0,#e8344d 60%,#c4223a);box-shadow:0 1px 0 #8f1427,inset 0 2px 5px rgba(0,0,0,.25)}
 :root[data-theme="disney"] .tabs button[aria-selected="true"]{color:#e8344d;border-bottom-color:#f2c14e}
 :root[data-theme="disney"] :is(input:not([type=checkbox],[type=range]),select,textarea){border:2px solid #9db8f0;border-radius:14px;background:#fff}
+/* ---- spectrum analyser settings: Frequency, Amplitude, Bandwidth and Sweep groups, as on a bench analyser */
+body.sa .bar{display:none}
+.sabar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin-bottom:14px}
+.sabar fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:4px 10px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end;align-content:start;min-width:0}
+.sabar legend{font-weight:700;font-size:13px;padding:0 4px}
+.sabar label{flex:1 1 105px;min-width:0}
+.sabar input,.sabar select{width:100%}
+.seg{display:flex;width:100%;gap:0}
+.seg button{flex:1 1 0;border-radius:0;margin:0;padding-inline:6px;white-space:nowrap;font-size:13px}
+.seg button+button{margin-left:-1px}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.sanote{margin:0;width:100%;font-size:12px}
+.sated{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.sated button{border-radius:0;margin:0 0 -1px -1px}
+.sated button:nth-child(1){border-radius:6px 0 0 0}.sated button:nth-child(2){border-radius:0 6px 0 0}.sated button:nth-child(3){border-radius:0 0 0 6px}.sated button:nth-child(4){border-radius:0 0 6px 0}
+@media (min-width:600px){.sabar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1000px){.sabar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.saact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sabar[data-fm=ss] label:is(.fcs,.fzs){display:none}
+.sabar[data-fm=cs] label.fss{display:none}
+.sabar[data-fm=zs] :is(label.fss,label.fcs:not(.fzs),.nzs){display:none}
+body.zs #wfBox{display:none}
 /* ---- TDR plot: its settings and results sit compactly under the plot */
 #tdrBox{margin-top:8px}
 #tdrBox .row{gap:8px}
@@ -266,17 +288,10 @@ body.qon{overflow:hidden}
   <label class="vo">Points per sweep<select id="pts"><option>51</option><option>101</option><option>201</option><option selected>401</option></select></label>
   <label class="vo">Stitched segments<select id="segs"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></label>
   <span class="status vo" id="totPts" style="align-self:center"></span>
-  <label class="so">Input band<select id="saBand"><option value="auto" selected>Auto (switch and stitch)</option><option value="low">Low port only</option><option value="high">High port only</option></select></label>
-  <label class="so">Points<select id="saPts"><option>51</option><option>101</option><option selected>201</option><option>290</option></select></label>
-  <label class="so">Resolution bandwidth<select id="saRbw"><option value="auto" selected>Auto</option><option value="3">3 kHz</option><option value="10">10 kHz</option><option value="30">30 kHz</option><option value="100">100 kHz</option><option value="300">300 kHz</option><option value="600">600 kHz</option><option value="850">850 kHz</option></select></label>
-  <label class="so">Scale (dB/div)<select id="saScale"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>20</option></select></label>
-  <label class="so">Reference level (dBm)<input id="saRef" type="number" value="0" step="5" style="width:90px"></label>
   <label class="vo">Trace<select id="trace"><option value="s11">S11 return loss</option><option value="s21">S21 through</option></select></label>
   <button class="go ng" id="sweep">Sweep</button>
   <button id="auto" class="ng" aria-pressed="false">Auto-sweep: off</button>
-  <button id="conn" class="vo">Connect NanoVNA</button><button id="saConn" class="so">Connect tinySA</button>
-  <button id="saClr" class="so" title="Back to the live trace: turns off max hold, min hold and averaging">Clear/write</button><button id="saMax" class="so" aria-pressed="false">Max hold</button><button id="saMin" class="so" aria-pressed="false">Min hold</button><button id="saAvg" class="so" aria-pressed="false">Average</button>
-  <label class="so">Average of<select id="saAvgN"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label>
+  <button id="conn" class="vo">Connect NanoVNA</button>
   <label class="gen">Centre frequency (MHz)<input id="sgFreq" type="number" step="any" value="100" style="width:130px"></label>
   <label class="gen">Output level (dBm)<input id="sgLevel" type="number" step="1" value="-30" style="width:90px"></label>
   <label class="gen">Modulation<select id="sgMod"></select></label>
@@ -293,6 +308,36 @@ body.qon{overflow:hidden}
   <button id="expBtn" class="ng">Export…</button>
   <span class="status ng" id="range" style="align-self:center"></span>
   <span class="status vo" id="calBadge" style="align-self:center"></span>
+</section>
+
+<section class="sabar so" id="sabar" data-fm="ss" aria-label="Spectrum analyser settings">
+ <fieldset><legend>Frequency</legend>
+  <div class="seg" role="group" aria-label="How to set the frequency"><button data-fm="ss" aria-pressed="true">Start/Stop</button><button data-fm="cs" aria-pressed="false">Centre/Span</button><button data-fm="zs" aria-pressed="false" title="Stay on one frequency and show its level against time">Zero span</button></div>
+  <label class="fss">Start (MHz)<input id="saStart" type="number" step="any"></label>
+  <label class="fss">Stop (MHz)<input id="saStop" type="number" step="any"></label>
+  <label class="fcs fzs">Centre (MHz)<input id="saCen" type="number" step="any"></label>
+  <label class="fcs">Span (MHz)<input id="saSpan" type="number" step="any" min="0"></label>
+  <label>Input port<select id="saBand"><option value="auto" selected>Auto (switch and stitch)</option><option value="low">Low port only</option><option value="high">High port only</option></select></label>
+  <button id="saFull" class="nzs">Full span</button>
+ </fieldset>
+ <fieldset><legend>Amplitude</legend>
+  <label>Reference level (dBm)<input id="saRef" type="number" value="0" step="5"></label>
+  <label>Scale (dB/div)<select id="saScale"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>20</option></select></label>
+ </fieldset>
+ <fieldset><legend>Bandwidth</legend>
+  <label>Resolution bandwidth (RBW)<select id="saRbw"><option value="auto" selected>Auto</option><option value="3">3 kHz</option><option value="10">10 kHz</option><option value="30">30 kHz</option><option value="100">100 kHz</option><option value="300">300 kHz</option><option value="600">600 kHz</option><option value="850">850 kHz</option></select></label>
+  <label title="The tinySA has no video filter, so the app applies one to the trace: a narrower video bandwidth averages more neighbouring points (in dB), which steadies noise">Video bandwidth (VBW)<select id="saVbw"><option value="auto" selected>Auto (= RBW)</option><option value="3">RBW ÷ 3</option><option value="10">RBW ÷ 10</option><option value="30">RBW ÷ 30</option><option value="100">RBW ÷ 100</option></select></label>
+  <p class="status sanote" id="saVbwNote">VBW is applied by this app to the trace.</p>
+ </fieldset>
+ <fieldset><legend>Sweep</legend>
+  <div class="seg" role="group" aria-label="Sweep type"><button data-st="cont" aria-pressed="false">Continuous</button><button data-st="single" aria-pressed="true" title="One sweep each time you press it">Single</button><button data-st="hold" aria-pressed="false" title="Stop sweeping and keep the trace on screen">Hold</button></div>
+  <label>Points<select id="saPts"><option>51</option><option>101</option><option selected>201</option><option>290</option></select></label>
+  <label>Sweep time (ms)<input id="saTime" type="number" min="1" step="any" placeholder="Auto"></label>
+  <label>Smoothing<select id="saSmooth"><option value="1" selected>Off</option><option>3</option><option>5</option><option>9</option><option>15</option></select></label>
+  <div class="seg sated" role="group" aria-label="Trace mode"><button id="saClr" title="Back to the live trace: turns off max hold, min hold and averaging">Clear/write</button><button id="saMax" aria-pressed="false">Max hold</button><button id="saMin" aria-pressed="false">Min hold</button><button id="saAvg" aria-pressed="false">Average</button></div>
+  <label>Average of<select id="saAvgN"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label>
+ </fieldset>
+ <div class="saact"><button id="saConn">Connect tinySA</button><button id="saExp">Export…</button><span class="status" id="saRange"></span></div>
 </section>
 
 <div id="desk"><div id="stage">
@@ -528,9 +573,9 @@ function drawMag(cv){
   x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--grid');x.lineWidth=1;
   for(let v=hi;v>=lo-1e-6;v-=stp){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.textAlign='right';x.fillText(v,L-6,y+4)}
   x.textAlign='center';
-  [0,.5,1].forEach(t=>{const i=Math.round(t*(sw.f.length-1));x.fillText((sw.f[i]/1e6).toFixed(0)+' MHz',L+(w-L-R)*t,h-6)});
+  [0,.5,1].forEach(t=>{const i=Math.round(t*(sw.f.length-1));x.fillText(sw.zs?xAt(sw.f[i]):(sw.f[i]/1e6).toFixed(0)+' MHz',L+(w-L-R)*t,h-6)});
   const vals=sw.f.map((_,i)=>tr==='s11'?db(...sw.g[i]):sw.s21[i]);
-  if(saMode)drawPorts(x,L,R,w,T,h,B);
+  if(saMode&&!sw.zs)drawPorts(x,L,R,w,T,h,B);
   geom=cv._geom={L,R,T,B,w,h,lo,hi};
   if(mask&&mask.trace===tr)mask.segs.forEach(s=>drawSeg(x,s,true,css('--bad'),false));
   if(draw)draw.segs.concat([{type:draw.type,pts:srt(draw.tap)}]).forEach(s=>drawSeg(x,s,false,css('--mk'),true));
@@ -569,7 +614,7 @@ function drawSmith(cv){
 }
 
 function render(){
-  sizeDesk();
+  sizeDesk();saUI();
   if(!sw)return;
   if(sgMode){drawSG();deskCheck();return}
   const m=$('mkr'),N=sw.f.length;m.max=N-1;
@@ -912,7 +957,7 @@ function tdrClick(e){
 // ---- configurable main plots: 1 to 4 panels, each one of magnitude / Smith / phase / unwrapped phase / group delay
 const KINDS=[['mag','Magnitude'],['vswr','VSWR'],['smith','Smith chart'],['tdr','TDR (distance)'],['phase','Phase'],['uphase','Unwrapped phase'],['gd','Group delay']];
 let nPlots=1;const plotSel=['mag','smith','phase','uphase'];
-function plotTitle(k){if(k==='vswr'&&!saMode)return 'VSWR (S11)';if(k==='tdr'&&!saMode)return 'TDR: reflections along the cable (S11)';if(saMode)return 'Spectrum (dBm)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');const p=$('trace').value.toUpperCase();return k==='smith'?'Smith chart (S11)':k==='mag'?p+' magnitude (dB)':k==='phase'?p+' phase (°)':k==='uphase'?p+' unwrapped phase (°)':p+' group delay (ns)'}
+function plotTitle(k){if(saMode&&sw&&sw.zs)return 'Zero span at '+fmtF(sw.zs.fc)+' (dBm against time)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');if(k==='vswr'&&!saMode)return 'VSWR (S11)';if(k==='tdr'&&!saMode)return 'TDR: reflections along the cable (S11)';if(saMode)return 'Spectrum (dBm)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');const p=$('trace').value.toUpperCase();return k==='smith'?'Smith chart (S11)':k==='mag'?p+' magnitude (dB)':k==='phase'?p+' phase (°)':k==='uphase'?p+' unwrapped phase (°)':p+' group delay (ns)'}
 function plotClick(e,i){
   if(!sw)return;const k=plotSel[i];if(k==='smith')return;
   if(draw){if(k==='mag')drawTap(e);return}
@@ -1013,10 +1058,10 @@ function mkUI(){
     const c=cz(k.idx),m=Math.hypot(c[0],c[1]);let sw_='–',z='–';
     if(s11){const d=(1-c[0])**2+c[1]**2;sw_=m<1?((1+m)/(1-m)).toFixed(2):'∞';z=(50*(1-m*m)/d).toFixed(1)+(c[1]>=0?' + j':' – j')+Math.abs(100*c[1]/d).toFixed(1)}
     let df='–',dm='–';
-    if(k.ref!==null){df=((sw.f[k.idx]-sw.f[k.ref])/1e6).toFixed(3);dm=(db(...c)-db(...cz(k.ref))).toFixed(2)}
-    return `<tr data-i="${i}"${i===act?' class="on"':''}><td>M${i+1}${k.show?'':' (hidden)'}</td><td>${(sw.f[k.idx]/1e6).toFixed(3)}</td><td>${db(...c).toFixed(2)}</td><td>${ph(c).toFixed(1)}</td><td>${sw_}</td><td>${z}</td><td>${df}</td><td>${dm}</td>${hm?`<td>${hm[k.idx].toFixed(2)}</td>`:''}${hn?`<td>${hn[k.idx].toFixed(2)}</td>`:''}</tr>`;
+    if(k.ref!==null){df=sw.zs?((sw.f[k.idx]-sw.f[k.ref])*1e3).toFixed(2):((sw.f[k.idx]-sw.f[k.ref])/1e6).toFixed(3);dm=(db(...c)-db(...cz(k.ref))).toFixed(2)}
+    return `<tr data-i="${i}"${i===act?' class="on"':''}><td>M${i+1}${k.show?'':' (hidden)'}</td><td>${sw.zs?(sw.f[k.idx]*1e3).toFixed(2):(sw.f[k.idx]/1e6).toFixed(3)}</td><td>${db(...c).toFixed(2)}</td><td>${ph(c).toFixed(1)}</td><td>${sw_}</td><td>${z}</td><td>${df}</td><td>${dm}</td>${hm?`<td>${hm[k.idx].toFixed(2)}</td>`:''}${hn?`<td>${hn[k.idx].toFixed(2)}</td>`:''}</tr>`;
   }).join('');
-  tb.innerHTML=`<table class="mt${saMode?' sa':''}"><thead><tr><th>Marker</th><th>Freq (MHz)</th><th>${saMode?'Level (dBm)':$('trace').value.toUpperCase()+' (dB)'}</th><th>Phase (°)</th><th>VSWR</th><th>Z (Ω)</th><th>Δ Freq (MHz)</th><th>Δ (dB)</th>${hm?'<th>Max hold (dBm)</th>':''}${hn?'<th>Min hold (dBm)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
+  tb.innerHTML=`<table class="mt${saMode?' sa':''}"><thead><tr><th>Marker</th><th>${sw.zs?'Time (ms)':'Freq (MHz)'}</th><th>${saMode?'Level (dBm)':$('trace').value.toUpperCase()+' (dB)'}</th><th>Phase (°)</th><th>VSWR</th><th>Z (Ω)</th><th>${sw.zs?'Δ Time (ms)':'Δ Freq (MHz)'}</th><th>Δ (dB)</th>${hm?'<th>Max hold (dBm)</th>':''}${hn?'<th>Min hold (dBm)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
   tb.insertAdjacentHTML('beforeend',chTable()+bwTable());
   tb.querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{act=+r.dataset.i;render()});
 }
@@ -1053,7 +1098,7 @@ function drawMarks(x,px,py,y,unit,T,B,h,w,dec){
       x.lineWidth=1;x.setLineDash([2,3]);x.beginPath();x.moveTo(X0,Y0);x.lineTo(X,Y);x.stroke();x.setLineDash([])}
     if(mkLabels){
       const f=sw.f[k.idx],v=y[k.idx],r=k.ref;
-      const t='M'+(i+1)+(r!==null?'  Δ'+((f-sw.f[r])/1e6).toFixed(2)+' MHz, Δ'+(v-y[r]).toFixed(dec)+unit:'  '+(f/1e6).toFixed(2)+' MHz, '+v.toFixed(dec)+unit);
+      const t='M'+(i+1)+(r!==null?'  Δ'+xAt(f-sw.f[r])+', Δ'+(v-y[r]).toFixed(dec)+unit:'  '+xAt(f)+', '+v.toFixed(dec)+unit);
       const hv=holdText(k.idx);placeText(x,hv?[t,hv]:t,X,Y,{l:px(0),t:T,r:px(sw.f.length-1),b:h-B});
     }
     x.restore();
@@ -1143,7 +1188,7 @@ function stCmp(){   // active trace versus each visible stored trace, at the act
     const dp=((ph(a)-ph(c)+540)%360)-180;
     return `<tr>${tag}<td>${db(...c).toFixed(2)}</td><td>${db(...a).toFixed(2)}</td><td>${(db(...a)-db(...c)).toFixed(2)}</td><td>${dp.toFixed(1)}</td>${hc(s,s.maxA,hasMax)}${hc(s,s.minA,hasMin)}</tr>`;
   }).join('');
-  el.innerHTML=`<p class="status" style="margin:8px 0 4px">Active trace compared with each stored trace at M${act+1} (${(f/1e6).toFixed(3)} MHz)${saMode?'':', '+$('trace').value.toUpperCase()}</p><table class="mt${saMode?' nph':''}"><thead><tr><th>Stored trace</th><th>Stored (dB)</th><th>Active (dB)</th><th>Active − stored (dB)</th><th>Phase difference (°)</th>${hasMax?'<th>Stored max hold (dBm)</th><th>Live − max hold (dB)</th>':''}${hasMin?'<th>Stored min hold (dBm)</th><th>Live − min hold (dB)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
+  el.innerHTML=`<p class="status" style="margin:8px 0 4px">Active trace compared with each stored trace at M${act+1} (${xAt(f,3)})${saMode?'':', '+$('trace').value.toUpperCase()}</p><table class="mt${saMode?' nph':''}"><thead><tr><th>Stored trace</th><th>Stored (dB)</th><th>Active (dB)</th><th>Active − stored (dB)</th><th>Phase difference (°)</th>${hasMax?'<th>Stored max hold (dBm)</th><th>Live − max hold (dB)</th>':''}${hasMin?'<th>Stored min hold (dBm)</th><th>Live − min hold (dB)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 $('stStore').onclick=$('stBtn').onclick=storeTrace;
 $('stAll').onchange=e=>{stShow=e.target.checked;render()};
@@ -1202,7 +1247,7 @@ function defName(){   // ddmmyyyy-hhmmss_Sxx_aaaMHz-bbbMHz
   return p(d.getDate())+p(d.getMonth()+1)+d.getFullYear()+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'_'+dispParams()+'_'+fm($('start').value)+'MHz-'+fm($('stop').value)+'MHz';
 }
 function buildCSV(){
-  if(saMode){const mx=saHold.max&&saMaxA&&saMaxA.length===sw.f.length?saMaxA:null,mn=saHold.min&&saMinA&&saMinA.length===sw.f.length?saMinA:null,q=v=>+v.toPrecision(6);return 'freq_hz,level_dbm'+(mx?',max_hold_dbm':'')+(mn?',min_hold_dbm':'')+'\n'+sw.f.map((f,i)=>Math.round(f)+','+q(sw.s21[i])+(mx?','+q(mx[i]):'')+(mn?','+q(mn[i]):'')).join('\n')+'\n'}
+  if(saMode){const mx=saHold.max&&saMaxA&&saMaxA.length===sw.f.length?saMaxA:null,mn=saHold.min&&saMinA&&saMinA.length===sw.f.length?saMinA:null,q=v=>+v.toPrecision(6);return (sw.zs?'time_s':'freq_hz')+',level_dbm'+(mx?',max_hold_dbm':'')+(mn?',min_hold_dbm':'')+'\n'+sw.f.map((f,i)=>(sw.zs?+f.toPrecision(7):Math.round(f))+','+q(sw.s21[i])+(mx?','+q(mx[i]):'')+(mn?','+q(mn[i]):'')).join('\n')+'\n'}
   const ph=c=>Math.atan2(c[1],c[0])*180/Math.PI,q=v=>Number.isInteger(v)?v:+v.toPrecision(9),rows=['freq_hz,s11_re,s11_im,s11_db,s11_deg,s21_re,s21_im,s21_db,s21_deg'];
   sw.f.forEach((f,i)=>{const a=sw.g[i],b=sw.t[i];rows.push([Math.round(f),a[0],a[1],db(...a),ph(a),b[0],b[1],db(...b),ph(b)].map(q).join(','))});
   return rows.join('\n')+'\n';
@@ -1357,7 +1402,7 @@ applyTheme(theme);
 // bandwidth, stored traces and exports all work unchanged on dBm values.
 let saMode=false,devOther=null,swV=null,swS=null,limV=null,limS={lo:100e3,hi:960e6,name:'tinySA'},statV='',statS='',rng={},plotsV=null,trV='s11';
 let storedV=stored,storedS=[];
-function setSA(f,raw,again){saRaw={f,v:raw};const v=saProcess(f,raw);sw=swS={f,g:v.map(d=>[10**(d/20),0]),t:v.map(d=>[10**(d/20),0]),s21:v};if(!again)wfPush(f,raw);render()}
+function setSA(f,raw,again){saRaw={f,v:raw,zs:saZsNow};const v=saProcess(f,saPost(raw));sw=swS={f,g:v.map(d=>[10**(d/20),0]),t:v.map(d=>[10**(d/20),0]),s21:v,zs:saZsNow};if(!again&&!saZsNow)wfPush(f,raw);render()}
 function saDemo(f0,f1,n){
   const f=[],v=[],sp=f1-f0,pk=[[.2,-30],[.45,-48],[.7,-62],[.82,-70]];
   for(let i=0;i<n;i++){
@@ -1369,6 +1414,8 @@ function saDemo(f0,f1,n){
 }
 function saSweep(){
   clampRange();
+  if(saFm==='zs')return saZeroSpan();
+  saZsNow=null;
   if(live)return saSweepDevice();
   const r=saDemo(rngC.s*1e6,rngC.e*1e6,+$('saPts').value);setSA(r.f,r.v);
 }
@@ -1387,8 +1434,8 @@ async function saScan(f0,f1,n){   // one scan in the instrument's current mode; 
 }
 async function saSetMode(m){if(live.cur!==m){await shell('mode '+m);live.cur=m;live.cfgSA=null}}   // 'low input', 'high input', 'low output', 'high output'
 async function saCfg(){   // RBW, scale and reference level are pushed again whenever they or the mode change
-  const cfg=$('saRbw').value+'/'+$('saScale').value+'/'+$('saRef').value+'/'+live.cur;
-  if(live.cfgSA!==cfg){await shell('rbw '+$('saRbw').value);await shell('trace scale '+$('saScale').value);await shell('trace reflevel '+$('saRef').value);live.cfgSA=cfg}
+  const st=saFm==='zs'?saZsTime():(+$('saTime').value>0?+$('saTime').value/1e3:0),cfg=$('saRbw').value+'/'+$('saScale').value+'/'+$('saRef').value+'/'+live.cur+'/'+st;
+  if(live.cfgSA!==cfg){await shell('rbw '+$('saRbw').value);await shell('trace scale '+$('saScale').value);await shell('trace reflevel '+$('saRef').value);if(st||live.stSet){await shell('sweeptime '+st);live.stSet=!!st}live.cfgSA=cfg}   // 0 = back to the instrument's automatic sweep time
 }
 function saPlan(a,b,n){   // which input(s) to sweep; a span crossing the bands is split in the middle of their overlap
   const P=saPorts(),band=$('saBand').value;
@@ -1519,6 +1566,7 @@ function drawPorts(x,L,R,w,T,h,B){   // coloured range bars above the plot, and 
 }
 function saInfo(){
   const e=$('saPort');if(!saMode||!sw){e.textContent='';return}
+  if(sw.zs){e.textContent='Zero span at '+fmtF(sw.zs.fc)+' on the '+sw.zs.port+' port: level against time over '+xAt(sw.zs.T)+'.';return}
   const a=sw.f[0],b=sw.f[sw.f.length-1],P=saPorts(),ok=P.filter(p=>a>=p.lo&&b<=p.hi);
   const bd=$('saBand').value;if(bd!=='auto'){e.textContent='Fixed to the '+(bd==='low'?'Low':'High')+' port (static '+bd+' input mode).';return}
   e.textContent=ok.length===1?'Use the '+ok[0].n+' port for this span.'
@@ -1597,6 +1645,69 @@ async function withDev(fn){   // device commands wait for any sweep in progress
   while(busy)await wait(50);
   busy=true;try{await fn()}catch(e){$('sgMsg').textContent='Device error: '+e.message}finally{busy=false}
 }
+
+// ---- spectrum-analyser settings panel (Frequency / Amplitude / Bandwidth / Sweep). The panel's own Start, Stop, Centre
+// and Span boxes drive the shared Start/Stop fields, so every other part of the app still reads the range from rngC.
+var saFm='ss',saSt='single',saZc=null,saZsNow=null;
+function saZsTime(){return +$('saTime').value>0?+$('saTime').value/1e3:.1}   // zero span needs a sweep time; Auto means 100 ms
+function saPost(v){   // the software video filter (moving average in dB) and trace smoothing (moving average in power)
+  const N=v.length,avg=(a,k,lin)=>{if(k<2)return a;const h=Math.floor(k/2),u=lin?a.map(d=>10**(d/10)):a;
+    const o=u.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-h);j<=Math.min(N-1,i+h);j++){s+=u[j];n++}return s/n});return lin?o.map(p=>10*Math.log10(p)):o};
+  const vb=$('saVbw').value;let out=v;
+  if(vb!=='auto')out=avg(out,Math.max(3,Math.min(+vb,Math.floor(N/8))|1),false);
+  return avg(out,+$('saSmooth').value||1,true);
+}
+async function saZeroSpan(){   // stay on one frequency: the instrument measures it repeatedly across the sweep time
+  const P=saPorts(),fc=Math.min(lim.hi,Math.max(lim.lo,(saZc!=null?saZc:(rngC.s+rngC.e)/2)*1e6)),n=+$('saPts').value,T=saZsTime(),bd=$('saBand').value;
+  const port=bd==='low'?P[0]:bd==='high'?P[1]:fc<=P[0].hi?P[0]:P[1];
+  let v;
+  if(live){
+    try{await saSetMode(port.n.toLowerCase()+' input');await saCfg();v=(await saScan(Math.round(fc),Math.round(fc),n)).v;live.fail=0}
+    catch(e){if(live){live.cfgSA=null;live.buf=new Uint8Array(0);live.fail=(live.fail||0)+1}$('status').innerHTML='Device error: <b>'+e.message+'</b>';return}
+  }else{   // demo: whatever the demo spectrum has at this frequency, amplitude-modulated at 40 Hz so there is something to see
+    const d=saDemo(rngC.s*1e6,rngC.e*1e6,401),k=d.f.reduce((b,f,i)=>Math.abs(f-fc)<Math.abs(d.f[b]-fc)?i:b,0),L0=Math.max(...d.v.slice(Math.max(0,k-2),k+3));
+    v=Array.from({length:n},(_,i)=>{const t=i*T/(n-1),p=10**(L0/10)*(1+.6*Math.sin(2*Math.PI*40*t))**2+10**((-96+Math.random()*3)/10);return 10*Math.log10(p)});
+  }
+  saZsNow={fc,T,port:port.n};
+  setSA(v.map((_,i)=>i*T/(v.length-1)),v);
+}
+function saUI(){   // copy the current settings into the panel (but never into a box being typed in)
+  const S=$('sabar'),on=document.body.classList.contains('sa');if(!S)return;   // (runs during start-up too, before saMode exists, so it reads the body class)
+  document.body.classList.toggle('zs',on&&saFm==='zs');
+  if(!on)return;
+  S.dataset.fm=saFm;
+  const a=document.activeElement,put=(id,v)=>{if(a!==$(id)&&isFinite(v))$(id).value=+(+v).toFixed(6)};
+  put('saStart',rngC.s);put('saStop',rngC.e);put('saSpan',rngC.e-rngC.s);put('saCen',saFm==='zs'&&saZc!=null?saZc:(rngC.s+rngC.e)/2);
+  S.querySelectorAll('[data-fm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fm===saFm));
+  const st=timer?'cont':saSt==='cont'?'single':saSt;
+  S.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===st));
+  $('saRange').textContent=$('range').textContent+(saFm==='zs'?' · zero span: '+xAt(saZsTime())+' sweep':'');
+}
+function saGo(){if(!timer&&saSt!=='hold')runSweep();else saUI()}   // after a settings change: sweep once, unless continuous (it picks it up) or held
+function saSetRange(a,b){if(!(b>a))return;$('start').value=a;$('stop').value=b;clampRange(true);saGo()}
+$('saStart').onchange=$('saStop').onchange=()=>saSetRange(+$('saStart').value,+$('saStop').value);
+function saCS(c,sp){   // centre and span as typed; like a bench analyser, the centre stays put and the span narrows if it would run off the range
+  const lo=lim.lo/1e6,hi=lim.hi/1e6;c=Math.min(hi,Math.max(lo,c));
+  const h=Math.max(1e-3,Math.min(sp/2,c-lo,hi-c));saSetRange(c-h,c+h);
+}
+$('saCen').onchange=()=>{const c=+$('saCen').value;if(!isFinite(c))return;if(saFm==='zs'){saZc=Math.min(lim.hi/1e6,Math.max(lim.lo/1e6,c));saGo()}else saCS(c,+$('saSpan').value||rngC.e-rngC.s)};
+$('saSpan').onchange=()=>{const sp=+$('saSpan').value;if(sp>0)saCS(+$('saCen').value||(rngC.s+rngC.e)/2,sp)};
+$('saFull').onclick=()=>{fullRange();saGo()};
+$('sabar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{
+  const was=saFm;saFm=b.dataset.fm;
+  if(saFm==='zs'&&was!=='zs')saZc=(rngC.s+rngC.e)/2;
+  if((saFm==='zs')!==(was==='zs')){saAcc=null;saAvgBuf=[]}
+  saGo();saUI();
+});
+$('sabar').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
+  saSt=b.dataset.st;
+  if(saSt==='cont'){if(!timer)setAuto(true)}
+  else{if(timer)setAuto(false);if(saSt==='single')runSweep()}
+  saUI();
+});
+$('saTime').onchange=()=>{if(live)live.cfgSA=null;saGo()};
+$('saVbw').onchange=$('saSmooth').onchange=()=>{if(saRaw&&saMode)setSA(saRaw.f,saRaw.v,true)};
+$('saExp').onclick=()=>$('expBtn').click();
 
 // ---- spectrum-analyser trace options: max hold and min hold are extra dashed traces, averaging replaces the live trace
 let saHold={max:false,min:false,avg:false},saMaxA=null,saMinA=null,saAvgBuf=[],saKey='';   // saHold stays false now: a held trace is the displayed trace itself
@@ -1824,7 +1935,7 @@ function setMode(m){
 // displayed trace has fallen (from a peak) or risen (from a dip) by the chosen level, 3 dB by default
 var bw3On=false;
 function bw3(){
-  if(!bw3On||!sw)return null;
+  if(!bw3On||!sw||sw.zs)return null;
   const N=sw.f.length,y=sw.f.map((_,i)=>mkY(i)),L=Math.max(.1,+$('mkBwL').value||3),c=mks[act].idx,k=Math.max(2,Math.round(N/100));
   // Slide up to the local top and down to the local bottom, moving each time to the best point within k points so that
   // small noise ripples don't stop it; the marker belongs to whichever of the two it reaches sooner (a peak or a dip)
@@ -1864,7 +1975,7 @@ $('mkBwL').oninput=render;
 
 // ---- channel marker: lower and upper edges, with centre, span and integrated channel power
 function chInfo(){
-  if(!saMode||!$('chOn').checked||!sw)return null;
+  if(!saMode||!$('chOn').checked||!sw||sw.zs)return null;
   let a=+$('chLo').value,b=+$('chHi').value;
   if(!(a>0&&b>0)||a===b)return null;
   if(a>b)[a,b]=[b,a];
@@ -1913,6 +2024,7 @@ buildModes();
 // ---- frequency limits per model (conservative documented ranges; sources disagree on some models)
 let lim={lo:50e3,hi:900e6,name:'demo'};
 const fmtF=f=>f>=1e9?f/1e9+' GHz':f>=1e6?f/1e6+' MHz':f/1e3+' kHz';
+function xAt(v,d=2){if(sw&&sw.zs){const a=Math.abs(v);return a>=1?v.toFixed(3)+' s':(v*1e3).toFixed(a*1e3>=100?1:2)+' ms'}return (v/1e6).toFixed(d)+' MHz'}   // a marker's x value: frequency, or time in zero span
 function modelLimits(t){
   if(/H4/i.test(t))return {lo:50e3,hi:1.5e9,name:'NanoVNA-H4'};
   if(/F.{0,3}V2/i.test(t))return {lo:50e3,hi:3e9,name:'NanoVNA-F V2'};
