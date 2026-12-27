@@ -25,7 +25,12 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
 
 ## Full console
 
-- **NanoVNA:** S11 and S21 sweeps with up to 16 stitched segments.
+- **NanoVNA:** settings are grouped in the same style as the spectrum analyser.
+  - Frequency: start/stop or centre/span. With a TDR plot showing, it also gives the distance the sweep reaches and its resolution, and you can set a TDR range in metres.
+  - Measurement: S11 or S21.
+  - Sweep: points, up to 16 stitched segments (with a note on the extra sweep time), and averaging over 2–16 sweeps.
+  - Calibration: opens the calibration window.
+  - Continuous, Single or Hold sweeping.
   - Plots: magnitude, VSWR, Smith chart, TDR (reflections against distance, with cable type and length estimate), phase, unwrapped phase and group delay, in 1 to 4 plots at once.
   - Calibration: software Short/Open/Load plus optional Through, saved and loaded as JSON, with a default calibration for each model.
   - Analysis: pass/fail masks, up to 8 markers with a bandwidth tool, stored traces, and Touchstone import and export.
