@@ -210,6 +210,13 @@ body.zs #wfBox{display:none}
 #wfCtl[hidden]{display:none!important}
 #wfCtl #wfClr{display:none}
 body.sa:not(.desk) .pc{height:max(300px,42vh)}
+/* the divider between spectrum and waterfall */
+.split{height:14px;margin:2px 0 4px;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.split span{width:56px;height:4px;border-radius:2px;background:var(--line)}
+.split:hover span,.split:focus-visible span,.split.drag span{background:var(--t1)}
+.split:hover,.split.drag{background:color-mix(in srgb,var(--t1) 10%,transparent)}
+body.zs .split,.split[hidden]{display:none}
+body.desk.sa #pc0{min-height:80px}   /* the divider has its own 80 px minimum */
 /* ---- TDR plot: its settings and results sit compactly under the plot */
 #tdrBox{margin-top:8px}
 #tdrBox .row{gap:8px}
@@ -387,7 +394,8 @@ body.qon{overflow:hidden}
     <div class="read" id="tdrOut" style="margin-top:8px"></div>
     <details class="tdrHow"><summary class="status">How to measure</summary><p class="status" style="margin:4px 0 0">Time-domain reflectometry from the S11 sweep: finds where reflections occur along a cable. Calibrate at the cable's near-end connector, leave the far end open or shorted, and sweep as wide as you can, since resolution improves with span (stitched segments help). Click the plot to place the marker.</p></details>
 </div></div>
-<div id="wfHome"><div id="wfBox" class="so" style="margin-top:6px">
+<div id="wfHome"><div id="wfBox" class="so" style="margin-top:2px">
+  <div id="wfSplit" class="split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Divider between spectrum and waterfall: drag, or use the up and down arrow keys; double-click to reset" title="Drag to share the space between the spectrum and the waterfall (double-click to reset)"><span></span></div>
   <div class="row" style="margin:0 0 6px;align-items:center">
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="wfOn" checked> Waterfall</label>
     <button id="wfSet" class="wfsm" aria-expanded="false" aria-controls="wfCtl">Waterfall settings</button><button id="wfClr2" class="wfsm">Clear</button>
@@ -644,7 +652,7 @@ function drawSmith(cv){
 }
 
 function render(){
-  sizeDesk();saUI();
+  saUI();sizeDesk();   // the panel first: it sets the zero-span class and the menu's place, which the sizing depends on
   if(!sw)return;
   if(sgMode){drawSG();deskCheck();return}
   const m=$('mkr'),N=sw.f.length;m.max=N-1;
@@ -1626,10 +1634,10 @@ function wfPush(f,v){   // keep up to ten minutes of sweeps; a changed span or p
 }
 function drawWf(){
   if(!saMode)return;
-  const on=$('wfOn').checked;$('wfSet').hidden=$('wfClr2').hidden=!on;if(!on)$('wfCtl').hidden=true;$('wfSet').setAttribute('aria-expanded',!$('wfCtl').hidden);$('wf').style.display=on?'':'none';
+  const on=$('wfOn').checked;$('wfSet').hidden=$('wfClr2').hidden=$('wfSplit').hidden=!on;if(!on)$('wfCtl').hidden=true;$('wfSet').setAttribute('aria-expanded',!$('wfCtl').hidden);$('wf').style.display=on?'':'none';
   if(!on||!sw)return;
-  const cv=$('wf'),span=+$('wfSpan').value,T=6,B=24,PX=4;   // fixed 4 pixels per second: a longer span just makes the display taller
-  cv.style.height=(T+B+Math.round(span*PX))+'px';
+  const cv=$('wf'),span=+$('wfSpan').value,T=6,B=24;   // the height comes from the spectrum/waterfall divider (sizeDesk); rows are spread over the time span
+  if(!cv.style.height)cv.style.height=(T+B+Math.round(span*4))+'px';
   const {x,w,h}=setup(cv),L=44,R=10,H=Math.floor(h-T-B),W=w-L-R,top=$('wfDir').value==='top';
   const auto=$('wfAuto').checked;
   if(auto){$('wfMax').value=+$('saRef').value||0;$('wfMin').value=(+$('wfMax').value)-10*(+$('saScale').value||10)}
@@ -2266,18 +2274,40 @@ function applyLayout(){
 function sizeDesk(){   // desktop: share the window's height between the plots, and let the tool column scroll on its own
   const side=$('side'),pl=$('plots');if(!side||!pl)return;
   const cols=deskOn&&nPlots>1?2:1;pl.style.setProperty('--pcols',cols);
-  if(!deskOn){side.style.maxHeight='';pl.querySelectorAll('.pc').forEach(c=>{c.style.height='';c.style.width=''});return}
+  const wfOn=document.body.classList.contains('sa')&&!document.body.classList.contains('zs')&&$('wfOn').checked&&$('pc0')&&$('wfBox').parentElement===$('pc0').parentElement;
+  if(!deskOn){
+    side.style.maxHeight='';pl.querySelectorAll('.pc').forEach(c=>{c.style.height='';c.style.width=''});
+    if(wfOn){const pool=Math.max(420,Math.round(innerHeight*.7));wfSplitSet($('pc0'),pool)}else $('wf').style.height='';
+    return;
+  }
   const top=$('desk').getBoundingClientRect().top+scrollY,avail=Math.max(460,innerHeight-top-14);
   side.style.maxHeight=avail+'px';
   const rows=Math.ceil(nPlots/cols),other=$('stage').offsetHeight-pl.offsetHeight,per=(avail-other-14*(rows-1))/rows;
   for(let i=0;i<nPlots;i++){
     const c=$('pc'+i);if(!c)continue;
-    const extra=c.closest('.panel').offsetHeight-c.offsetHeight;   // panel title, padding and, in spectrum mode, the waterfall
+    const wfc=i===0&&wfOn?$('wf').offsetHeight:0,extra=c.closest('.panel').offsetHeight-c.offsetHeight-wfc;   // panel title, padding and (spectrum mode) the waterfall's controls
+    if(i===0&&wfOn){wfSplitSet(c,Math.max(260,Math.floor(per-extra)));continue}
     let h=Math.max(200,Math.floor(per-extra));
     if(plotSel[i]==='smith'&&!saMode){h=Math.min(h,c.parentElement.clientWidth-24);c.style.width=h+'px'}else c.style.width='';   // a square chart, as large as fits
     c.style.height=h+'px';
   }
   deskWant=avail;
+}
+// Spectrum/waterfall divider: wfShare is the waterfall's share of the height the two have together (remembered)
+var wfShare=(()=>{try{const v=+localStorage.getItem('nvnaWfShare');return v>=.1&&v<=.9?v:.4}catch(e){return .4}})();
+function wfSplitSet(pc,pool){
+  const min=80,wh=Math.round(Math.min(pool-min,Math.max(min,pool*wfShare)));
+  pc.style.height=(pool-wh)+'px';$('wf').style.height=wh+'px';
+  const sp=$('wfSplit');sp.setAttribute('aria-valuenow',Math.round(wfShare*100));sp.setAttribute('aria-valuemin',10);sp.setAttribute('aria-valuemax',90);sp.setAttribute('aria-valuetext','Waterfall '+Math.round(wfShare*100)+'%');
+}
+{ const sp=$('wfSplit');let st=null,raf=0;
+  const save=()=>{try{localStorage.setItem('nvnaWfShare',wfShare.toFixed(3))}catch(e){}};
+  const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+  sp.onpointerdown=e=>{const pc=$('pc0');if(!pc)return;st={y:e.clientY,p:pc.offsetHeight,w:$('wf').offsetHeight};sp.setPointerCapture(e.pointerId);sp.classList.add('drag');e.preventDefault()};
+  sp.onpointermove=e=>{if(!st)return;const pool=st.p+st.w,p=Math.min(pool-80,Math.max(80,st.p+e.clientY-st.y));wfShare=Math.min(.9,Math.max(.1,1-p/pool));redraw()};
+  sp.onpointerup=sp.onpointercancel=()=>{if(!st)return;st=null;sp.classList.remove('drag');save()};
+  sp.ondblclick=()=>{wfShare=.4;save();render()};
+  sp.onkeydown=e=>{const d={ArrowUp:.05,ArrowDown:-.05,PageUp:.15,PageDown:-.15}[e.key];if(d==null)return;wfShare=Math.min(.9,Math.max(.1,wfShare+d));save();render();e.preventDefault()};
 }
 // Something drawn after sizing (the waterfall, a status line) can change the stage's height: if the plots no longer end
 // at the bottom of the window, size and draw once more on the next frame
