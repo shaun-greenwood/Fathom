@@ -254,6 +254,33 @@ body.desk #side>.read{order:0;grid-template-columns:repeat(auto-fit,minmax(118px
 body.desk #side .grid{grid-template-columns:1fr}
 body.desk #plots{grid-template-columns:repeat(var(--pcols,1),minmax(0,1fr));align-items:start}   /* unstretched, so each panel's own chrome can be measured */
 body.desk .pc{min-height:200px}
+/* ---- antenna range mode: patterns on the left, settings and the capture controls on the right */
+#arView{display:none}
+body.ar #arView{display:block}
+body.ar :is(#vnabar,#desk){display:none!important}
+.argrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:1000px){.argrid{grid-template-columns:minmax(0,1fr) clamp(360px,30vw,480px);align-items:start}}
+.arplots{display:flex;flex-direction:column;gap:14px;min-width:0}
+.arside{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:999px){.arside{order:-1}}
+#arPolar{cursor:default;margin:0 auto}
+#arRect,#arAR{height:220px;cursor:default}
+.arfreq{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.arfreq input{flex:1 1 200px}
+.arcap{display:flex;flex-direction:column;gap:8px}
+.arang{display:flex;align-items:center;gap:8px}
+.arang input{font-size:34px;font-weight:700;width:5.2em;text-align:center;padding:4px 6px}
+.arang span{font-size:30px;font-weight:700}
+.arang button{width:48px;height:48px;font-size:24px;padding:0}
+.arbtns{display:flex;flex-wrap:wrap;gap:6px}
+.arbtns .go{flex:1 1 160px;min-height:52px;font-size:17px}
+.arbtns small{font-weight:400;opacity:.8}
+.armsg{margin:0;min-height:1.2em;color:var(--ink)!important}
+#arbar .sakeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+#arbar label{max-width:none}
+.arres{margin-top:0}
+.arres strong.bad{color:var(--bad)}.arres strong.ok{color:var(--ok)}
+.arres .wide{grid-column:1/-1}
 /* ---- quick tasks: phone-first start page and guided measurement screens */
 .qov{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top,0px)}
 .qov[hidden]{display:none}
@@ -274,7 +301,7 @@ body.qon{overflow:hidden}
 .qsm{min-height:38px;padding:4px 12px;font-size:13px}
 .qfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
 .qsec{font-size:14px;margin:22px 2px 8px;color:var(--mute);font-weight:600}
-.qmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
 .qmodes button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:10px 12px;min-height:64px;font-weight:400}
 .qmodes b{font-size:14px}
 .qmodes small{font-size:12px;color:var(--mute);line-height:1.3}
@@ -427,6 +454,74 @@ body.qon{overflow:hidden}
  </fieldset>
 </section>
 
+<section id="arView" aria-label="Antenna range">
+ <div class="argrid">
+  <div class="arplots">
+   <div class="panel">
+    <div class="phead"><h2 id="arPT">Pattern</h2><span class="pctl"><select id="arShow" aria-label="What to plot"><option value="hv">Horizontal and vertical source</option><option value="total">Total (H + V power)</option><option value="cp">Circular: RHCP and LHCP</option></select></span></div>
+    <canvas id="arPolar" aria-label="Polar radiation pattern"></canvas>
+    <div class="arfreq"><label for="arF">Frequency</label><input id="arF" type="range" min="0" max="100" value="50"><span id="arFTxt" class="status"></span></div>
+   </div>
+   <div class="panel"><div class="phead"><h2 id="arRT">Level against angle</h2></div><canvas id="arRect" aria-label="Pattern against angle"></canvas></div>
+   <div class="panel" id="arARp" hidden><div class="phead"><h2>Axial ratio against angle</h2></div><canvas id="arAR" aria-label="Axial ratio against angle"></canvas></div>
+  </div>
+  <aside class="arside">
+   <section class="sabar" id="arbar" aria-label="Antenna range settings">
+    <div class="sakeys" role="group" aria-label="Antenna range settings">
+     <button data-g="arSet" aria-expanded="false" aria-controls="g_arSet"><b>Setup</b><span id="sum_arSet"></span></button>
+     <button data-g="arCutG" aria-expanded="false" aria-controls="g_arCutG"><b>Cut</b><span id="sum_arCutG"></span></button>
+     <button data-g="arPolG" aria-expanded="false" aria-controls="g_arPolG"><b>Polarisation</b><span id="sum_arPolG"></span></button>
+     <button data-g="arSes" aria-expanded="false" aria-controls="g_arSes"><b>Session</b><span id="sum_arSes"></span></button>
+    </div>
+    <fieldset id="g_arSet" hidden><legend>Setup</legend>
+     <label>Centre (MHz)<input id="arC" type="number" step="any"></label>
+     <label>Span (MHz)<input id="arSp" type="number" step="any" min="0.01"></label>
+     <label>Points<select id="arN"><option>51</option><option>101</option><option>201</option></select></label>
+     <label>Sweeps averaged per capture<select id="arAvg"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+     <label>Plot floor<select id="arFloor"><option value="-30">−30 dB</option><option value="-40">−40 dB</option><option value="-50">−50 dB</option></select></label>
+     <label class="qchk" style="flex-basis:100%"><input type="checkbox" id="arLiveChk"> Live level while you align</label>
+     <p class="status sanote" id="arSetNote"></p>
+    </fieldset>
+    <fieldset id="g_arCutG" hidden><legend>Cut</legend>
+     <label style="flex-basis:100%;max-width:none">Cut<select id="arCutSel"></select></label>
+     <label>Name<input id="arCutName" type="text"></label>
+     <label>Plane<select id="arPlane"><option value="az">Azimuth</option><option value="el">Elevation</option><option value="other">Other</option></select></label>
+     <label>From (°)<input id="arStart" type="number" step="any"></label>
+     <label>To (°)<input id="arStop" type="number" step="any"></label>
+     <label>Step (°)<select id="arStep"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option></select></label>
+     <button id="arCutNew">New cut</button><button id="arCutDel">Delete this cut</button>
+     <p class="status sanote" id="arCutHint"></p>
+    </fieldset>
+    <fieldset id="g_arPolG" hidden><legend>Polarisation</legend>
+     <div class="seg" role="group" aria-label="Source antenna polarisation"><button data-arpol="H" aria-pressed="true">Source horizontal</button><button data-arpol="V" aria-pressed="false">Source vertical</button></div>
+     <p class="status sanote" id="arPolNote">Capture each cut once with the source antenna horizontal and once with it vertical, keeping the cables still. With both, Fathom works out the RHCP and LHCP parts, the axial ratio and the sense.</p>
+     <p class="status sanote"><b>Sense:</b> always turn the source to vertical the same way (for example clockwise, seen from behind the source). Which way you turn it decides whether the result reads RHCP or LHCP; the axial ratio is not affected. Check once with an antenna whose sense you know, and tick this if Fathom has it the wrong way round:</p>
+     <label class="qchk" style="flex-basis:100%"><input type="checkbox" id="arSwap"> Swap RHCP and LHCP</label>
+     <p class="status sanote"><b>Range check (optional):</b> put the dipole on the turntable at 0°, matching the source. Capture once with both horizontal and once with both vertical; Fathom then corrects the circular results for the range’s H/V difference.</p>
+     <button id="arRefH">Capture H→H reference</button><button id="arRefV">Capture V→V reference</button><button id="arRefClr">Clear range check</button>
+     <p class="status sanote" id="arRefTxt"></p>
+    </fieldset>
+    <fieldset id="g_arSes" hidden><legend>Session</legend>
+     <label>Antenna<input id="arName" type="text"></label>
+     <label>Separation (m)<input id="arSep" type="number" min="0.1" step="any"></label>
+     <p class="status sanote" id="arSepTxt"></p>
+     <button id="arPng">Export PNG</button><button id="arCsv">Export CSV</button><button id="arSaveF">Save session file</button><button id="arLoadF">Open session file</button><input type="file" id="arFile" accept=".json,application/json" hidden>
+     <button id="arNewS">New session</button>
+     <p class="status sanote" id="arSesTxt">Captures are saved in this browser as you go.</p>
+    </fieldset>
+   </section>
+   <section class="panel arcap" aria-label="Capture">
+    <p class="status" style="margin:0">Set the turntable to</p>
+    <div class="arang"><button id="arAngDn" aria-label="Previous angle">−</button><input id="arAngIn" type="number" step="any" aria-label="Turntable angle in degrees"><span>°</span><button id="arAngUp" aria-label="Next angle">+</button></div>
+    <p class="status" id="arAngSub" style="margin:0"></p>
+    <div class="arbtns"><button id="arCap" class="go">Capture <small>(Space)</small></button><button id="arUndo">Undo</button><button id="arSkip">Skip</button><button id="arCheck" title="Capture the first angle again and compare: shows drift in the range or the set-up">Check drift</button></div>
+    <p class="status" id="arLiveTxt" style="margin:0"></p>
+    <p class="status armsg" id="arMsg" aria-live="polite"></p>
+   </section>
+   <section class="read arres" id="arRes" aria-live="polite"></section>
+  </aside>
+ </div>
+</section>
 <div id="desk"><div id="stage">
 <div class="row" style="margin:0 0 10px;align-items:end">
   <label class="vo">Plots<select id="nPlots"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label>
@@ -550,6 +645,7 @@ body.qon{overflow:hidden}
    <button class="qbtn" data-mode="vna"><b>Network analyser</b><small>NanoVNA: S11, S21, Smith, TDR</small></button>
    <button class="qbtn" data-mode="sa"><b>Spectrum analyser</b><small>tinySA: spectrum and waterfall</small></button>
    <button class="qbtn" data-mode="sg"><b>Signal generator</b><small>tinySA: output, modulation, sweep</small></button>
+   <button class="qbtn" data-mode="ar"><b>Antenna range</b><small>NanoVNA S21: radiation patterns, axial ratio</small></button>
   </div>
   <div class="qfoot"><label class="qchk"><input type="checkbox" id="hStart" checked> Show this page at start</label></div>
   <p class="qtip">Everything is also in the full console, with masks, stored traces, markers, export and manual calibration.</p>
@@ -625,6 +721,7 @@ const css=n=>getComputedStyle(document.getElementById('crtv')||document.document
 // ---- demo device: a resonant antenna (series RLC) + a bandpass-like through path
 function demo(f0,f1,n){
   if(qDemo==='cable')return demoCable(f0,f1,n);
+  if(qDemo==='ar')return demoRange(f0,f1,n);
   const out={f:[],g:[],s21:[]};
   for(let i=0;i<n;i++){
     const f=f0+(f1-f0)*i/(n-1), fr=450e6;
@@ -696,6 +793,7 @@ function drawMag(cv){
 function drawSmith(cv){
   if(!sw)return;
   const {x,w,h}=setup(cv), R=Math.min(w,h)/2-8, cx=w/2, cy=h/2;
+  if(R<4)return;   // hidden or too small to draw
   x.clearRect(0,0,w,h);x.strokeStyle=css('--grid');x.lineWidth=1;
   x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
   x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
@@ -712,6 +810,7 @@ function render(){
   saUI();vnaUI();sizeDesk();   // the panels first: it sets the zero-span class and the menu's place, which the sizing depends on
   if(!sw)return;
   if(sgMode){drawSG();deskCheck();return}
+  if(arOn){arRender();return}   // the antenna range draws its own plots; the VNA plots are hidden
   const m=$('mkr'),N=sw.f.length;m.max=N-1;
   if(mkN&&mkN!==N){const sc=i=>Math.round(i*(N-1)/(mkN-1));mks.forEach(k=>{k.idx=sc(k.idx);if(k.ref!==null)k.ref=sc(k.ref)})}
   mkN=N;mks.forEach(k=>{k.idx=Math.min(k.idx,N-1);if(k.ref!==null)k.ref=Math.min(k.ref,N-1)});
@@ -1637,8 +1736,8 @@ $('saScale').onchange=$('saRef').oninput=()=>{if(live)live.cfgSA=null;render()};
 $('saRbw').onchange=()=>{if(live)live.cfgSA=null};
 function buildModes(){
   const l=$('modeList');
-  l.innerHTML=[['vna','VNA mode (NanoVNA)'],['sa','Spectrum analyser (tinySA)'],['sg','Signal generator (tinySA)']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===curMode}">${n}</button>`).join('');
-  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMenu(false);setMode(b.dataset.m)});   // the menu closes once a mode is chosen
+  l.innerHTML=[['vna','VNA mode (NanoVNA)'],['ar','Antenna range (NanoVNA)'],['sa','Spectrum analyser (tinySA)'],['sg','Signal generator (tinySA)']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${k==='ar'?arOn:k===curMode&&!arOn}">${n}</button>`).join('');
+  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMenu(false);b.dataset.m==='ar'?arEnter():setMode(b.dataset.m)});   // the menu closes once a mode is chosen
 }
 function setModeOld(m){
   const toSA=m==='sa';if(toSA===saMode)return;
@@ -1858,7 +1957,7 @@ $('wfClr2').onclick=()=>$('wfClr').click();
 var vFm='ss',vOpen=null,vSt='cont',vReady=false,vAvgBuf=[],vAvgKey='',vTdrNote='';
 function vAverage(r){   // running average of the last N sweeps on the complex data; reset when the grid changes
   const N=+($('vAvg')||{value:1}).value||1;
-  if(N<2||qTask||(live&&live.measuring)||saMode){vAvgBuf=[];return r}
+  if(N<2||qTask||(live&&live.measuring)||saMode||arOn){vAvgBuf=[];return r}
   const key=r.f[0]+'/'+r.f[r.f.length-1]+'/'+r.f.length;
   if(key!==vAvgKey){vAvgKey=key;vAvgBuf=[]}
   vAvgBuf.push(r);while(vAvgBuf.length>N)vAvgBuf.shift();
@@ -2133,6 +2232,7 @@ $('sgConn').onclick=async()=>{
   }catch(e){$('sgMsg').textContent=e.message}
 };
 function setMode(m){
+  if(arOn){arExit();if(m===curMode){setTimeout(consoleAuto,0);runSweep();render();return}}   // leaving the antenna range
   if(m===curMode)return;
   setAuto(false);setTimeout(consoleAuto,0);   // the new mode starts sweeping continuously unless it was turned off there
   rng[curMode]={s:$('start').value,e:$('stop').value};   // park the state of the mode we leave
@@ -2435,6 +2535,7 @@ $('auto').onclick=()=>{setAuto(!timer);autoPref[curMode]=!!timer;if(curMode==='v
 // remembered for that mode until the page is reloaded; quick tasks, calibration and mode changes pause it as before.
 var autoPref={vna:true,sa:true};
 function consoleAuto(){
+  if(arOn){if(arS.setup.live&&!timer&&!arBusy)setAuto(true);return}   // the antenna range has its own live setting
   if(timer||!$('home').hidden||!$('quick').hidden||qTask||$('calDlg').open||!(curMode in autoPref)||!autoPref[curMode])return;
   if(curMode==='sa'){saSt='cont';saUI()}
   if(curMode==='vna')vSt='cont';
@@ -2504,7 +2605,7 @@ function wfSplitSet(pc,pool){
 // at the bottom of the window, size and draw once more on the next frame
 var deskWant=0,deskFix=0;
 function deskCheck(){
-  if(!deskOn||deskFix)return;
+  if(!deskOn||deskFix||arOn)return;
   if(Math.abs($('stage').offsetHeight-deskWant)>4&&$('stage').offsetHeight<deskWant+400)deskFix=requestAnimationFrame(()=>{render();requestAnimationFrame(()=>{deskFix=0})});
 }
 addEventListener('resize',applyLayout);
@@ -2529,6 +2630,7 @@ const qVf=()=>+qOpt.vf||.66;
 // -- showing pages
 function qShow(v){   // 'home', 'quick' or null (full console)
   qHome=v==='home';$('home').hidden=v!=='home';$('quick').hidden=v!=='quick';document.body.classList.toggle('qon',!!v);
+  if(v&&arOn)arExit();
   if(v!=='quick'){qTok++;qTask=null;if(v==='home')setAuto(false)}
   if(!v)setTimeout(consoleAuto,0);   // entering the console: continuous sweeping by default
   toggleMenu(false);qStat();
@@ -3000,7 +3102,7 @@ function qStart(t){
   qOptsUI();qShow('quick');qLoadCal();qStat();qRun();
 }
 document.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>qStart(b.dataset.task));
-document.querySelectorAll('.qmodes [data-mode]').forEach(b=>b.onclick=()=>{qShow(null);setMode(b.dataset.mode);buildModes&&buildModes();render()});
+document.querySelectorAll('.qmodes [data-mode]').forEach(b=>b.onclick=()=>{qShow(null);if(b.dataset.mode==='ar'){arEnter();return}setMode(b.dataset.mode);buildModes&&buildModes();render()});
 $('hStart').onchange=e=>{try{localStorage.setItem('nvnaHome',e.target.checked?'1':'0')}catch(_){}};
 $('hConn').onclick=()=>$('conn').onclick();
 $('menuHome').onclick=()=>qShow('home');
@@ -3064,6 +3166,311 @@ function demoCable(f0,f1,n){
 function qInit(){
   let on=qGet('nvnaHome');$('hStart').checked=on!=='0';
   if(on!=='0')qShow('home');else{qStat();setTimeout(consoleAuto,0)}
+}
+
+// ---- Antenna range (phase 1): radiation patterns from S21 with a manual turntable.
+// CH0 feeds a fixed source antenna, CH1 receives from the antenna under test on the turntable. Each capture stores a whole
+// complex S21 sweep, so patterns can be viewed at any frequency of the session afterwards. Captures with the source
+// horizontal and vertical give the circular components: E_R=(E_H−jE_V)/√2, E_L=(E_H+jE_V)/√2.
+var arOn=false,arAng=0,arPol='H',arBusy=false,arOpen=null,arPrev=null,arFi=-1,arUndo=[],arMsg='',arDemoRef=null;
+const AR_KEY='fathomAR';
+function arNewCut(name,plane){return {name,plane,start:0,stop:350,step:10,pass:{H:{},V:{}}}}
+function arNew(){return {v:1,name:'Antenna under test',sep:3,created:new Date().toISOString(),setup:{c:137.9,sp:10,n:101,avg:2,floor:-40,live:true},f:null,ref:{H:null,V:null},cuts:[arNewCut('Azimuth','az'),arNewCut('Elevation','el')],cur:0}}
+var arS=(()=>{try{const s=JSON.parse(localStorage.getItem(AR_KEY)||'null');if(s&&s.v===1&&s.cuts&&s.cuts.length)return s}catch(e){}return arNew()})();
+function arSave(){try{localStorage.setItem(AR_KEY,JSON.stringify(arS));return true}catch(e){arMsg='Autosave failed (browser storage is full or blocked): save a session file to keep this work.';return false}}
+const arCut=()=>arS.cuts[Math.min(arS.cur,arS.cuts.length-1)];
+const arAngles=c=>{const a=[];if(!(c.step>0))return a;for(let x=c.start;x<=c.stop+1e-9&&a.length<721;x+=c.step)a.push(+x.toFixed(3));return a};
+const arCount=(c,p)=>p?Object.keys(c.pass[p]).length:Object.keys(c.pass.H).length+Object.keys(c.pass.V).length;
+const arAny=()=>arS.cuts.some(c=>arCount(c)>0)||!!(arS.ref.H||arS.ref.V);
+const arFull=c=>Math.abs(c.stop+c.step-c.start-360)<1e-6;   // the cut closes the circle
+const arLam=()=>C0/(arS.setup.c*1e6);
+const arX=(flat,i)=>[flat[2*i],flat[2*i+1]];
+const dBc=z=>20*Math.log10(Math.max(1e-12,Math.hypot(z[0],z[1])));
+
+// -- entering and leaving the mode (it is a view of the VNA mode, so it shares the NanoVNA connection and calibration)
+function arEnter(){
+  if(curMode!=='vna')setMode('vna');
+  if(!arOn){
+    arOn=true;document.body.classList.add('ar');
+    arPrev={s:$('start').value,e:$('stop').value,pts:$('pts').value,segs:$('segs').value,tr:$('trace').value,demo:qDemo,plots:nPlots};
+    setAuto(false);qDemo='ar';$('trace').value='s21';
+    arApplySetup();
+    const A=arAngles(arCut());if(!A.includes(arAng))arAng=A[0]||0;
+  }
+  buildModes();arUI();
+  if(arS.setup.live)setAuto(true);else runSweep();
+  render();
+}
+function arExit(){
+  if(!arOn)return;
+  arOn=false;document.body.classList.remove('ar');setAuto(false);
+  const p=arPrev;arPrev=null;
+  if(p){$('start').value=p.s;$('stop').value=p.e;$('pts').value=p.pts;$('segs').value=p.segs;$('trace').value=p.tr;qDemo=p.demo;clampRange(true);updTot()}
+  buildModes();
+}
+function arApplySetup(){const u=arS.setup;$('pts').value=u.n;$('segs').value=1;$('start').value=+(u.c-u.sp/2).toFixed(6);$('stop').value=+(u.c+u.sp/2).toFixed(6);clampRange(true);updTot()}
+
+// -- capturing
+function arFidx(){const F=arS.f||(sw&&sw.f)||[];if(!F.length)return 0;if(arFi>=0&&arFi<F.length)return arFi;let b=0;F.forEach((f,i)=>{if(Math.abs(f-arS.setup.c*1e6)<Math.abs(F[b]-arS.setup.c*1e6))b=i});return b}
+function arNextAngle(c,a){const A=arAngles(c),i=A.indexOf(a);for(let k=1;k<=A.length;k++){const x=A[(i+k+A.length)%A.length];if(!c.pass[arPol][x])return x}return null}
+async function arCapture(kind){   // kind: undefined (the cut), 'check', 'refH' or 'refV'
+  if(arBusy||!arOn)return;
+  arBusy=true;const wasLive=!!timer;setAuto(false);arMsg='Measuring…';arUI();
+  try{
+    while(busy)await wait(30);
+    arDemoRef=kind==='refH'||kind==='refV'?kind.slice(3):null;   // the demo answers like a dipole for the range check
+    const N=+arS.setup.avg||1,acc=[];
+    for(let k=0;k<N;k++){const s0=seq;await runSweep();if(seq===s0)throw new Error('no data from the NanoVNA ('+$('status').textContent.trim()+')');acc.push(sw.t.map(c=>[c[0],c[1]]))}
+    arDemoRef=null;
+    const f=sw.f.slice(),M=f.length,flat=new Array(2*M);
+    for(let i=0;i<M;i++){let a=0,b=0;acc.forEach(t=>{a+=t[i][0];b+=t[i][1]});flat[2*i]=+(a/N).toPrecision(6);flat[2*i+1]=+(b/N).toPrecision(6)}
+    if(arS.f&&(arS.f.length!==M||Math.abs(arS.f[0]-f[0])>2||Math.abs(arS.f[M-1]-f[M-1])>2))throw new Error('the sweep no longer matches this session’s frequencies; start a new session to change them');
+    if(!arS.f)arS.f=f.map(Math.round);
+    if(kind==='refH'||kind==='refV'){const p=kind.slice(3);arS.ref[p]=flat;arMsg='Range check: '+(p==='H'?'horizontal':'vertical')+' reference captured.'+(arS.ref.H&&arS.ref.V?' Circular results are now corrected for the range.':'')}
+    else if(kind==='check'){
+      const c=arCut(),first=arAngles(c).find(a=>c.pass[arPol][a]);if(first==null)throw new Error('nothing captured in this pass yet to check against');
+      const fi=arFidx(),o=arX(c.pass[arPol][first],fi),n=arX(flat,fi),d=dBc(n)-dBc(o);let ph=(Math.atan2(n[1],n[0])-Math.atan2(o[1],o[0]))*180/Math.PI;ph=((ph+540)%360)-180;
+      arMsg='Drift check (turntable back at '+first+'°): '+(d>=0?'+':'')+d.toFixed(2)+' dB, '+ph.toFixed(1)+'° phase. '+(Math.abs(d)>1||Math.abs(ph)>20?'That is a lot: check that nothing moved, and the cables.':'Good.');
+    }else{
+      const c=arCut(),a=arAng;arUndo.push({cut:arS.cur,pol:arPol,a,prev:c.pass[arPol][a]||null});c.pass[arPol][a]=flat;
+      const nx=arNextAngle(c,a),n=arCount(c,arPol),t=arAngles(c).length;
+      arMsg='Captured '+a+'° ('+n+' of '+t+').'+(nx!=null?' Next: '+nx+'°.':' This pass is complete.'+(arCount(c,arPol==='H'?'V':'H')?'':' Turn the source '+(arPol==='H'?'vertical':'horizontal')+' and capture the cut again for circular results.'));
+      if(nx!=null)arAng=nx;
+    }
+    arSave();
+  }catch(e){arDemoRef=null;arMsg='Capture failed: '+e.message}
+  arBusy=false;
+  if(wasLive&&arS.setup.live)setAuto(true);
+  arUI();render();
+}
+
+// -- analysis at one frequency
+function arCP(H,V,fi){   // circular components, with the range's H/V difference taken out when the range check was done
+  let h=H,v=V;const r=arS.ref;
+  if(r.H&&r.V){h=C.div(H,arX(r.H,fi));v=C.div(V,arX(r.V,fi))}
+  const s=Math.SQRT1_2,jv=[-v[1],v[0]],R=[(h[0]-jv[0])*s,(h[1]-jv[1])*s],L=[(h[0]+jv[0])*s,(h[1]+jv[1])*s];
+  const rm=Math.hypot(...R),lm=Math.hypot(...L);
+  const sw_=!!arS.swap,r2=sw_?lm:rm,l2=sw_?rm:lm;   // the sense depends on which way the source was turned to vertical
+  return {R:20*Math.log10(Math.max(r2,1e-12)),L:20*Math.log10(Math.max(l2,1e-12)),ar:20*Math.log10((rm+lm)/Math.max(1e-12,Math.abs(rm-lm))),sense:r2>=l2?'RHCP':'LHCP'};
+}
+function arTraces(c,fi,show){   // the series to plot, in dB before normalising
+  const A=arAngles(c),H=[],V=[],T=[],R=[],L=[],AR=[];
+  A.forEach(a=>{
+    const h=c.pass.H[a]&&arX(c.pass.H[a],fi),v=c.pass.V[a]&&arX(c.pass.V[a],fi);
+    if(h)H.push({a,d:dBc(h)});if(v)V.push({a,d:dBc(v)});
+    if(h&&v){T.push({a,d:10*Math.log10(Math.hypot(...h)**2+Math.hypot(...v)**2)});const p=arCP(h,v,fi);R.push({a,d:p.R});L.push({a,d:p.L});AR.push({a,d:p.ar,s:p.sense})}
+  });
+  let tr;
+  if(show==='total')tr=[{n:'Total',p:T,col:'--t1'}];
+  else if(show==='cp')tr=[{n:'RHCP',p:R,col:'--t1'},{n:'LHCP',p:L,col:'--t2'}];
+  else tr=[{n:'Source H',p:H,col:'--t1'},{n:'Source V',p:V,col:'--t2'}];
+  const mx=Math.max(-300,...tr.flatMap(t=>t.p.map(q=>q.d)));
+  tr.forEach(t=>t.p.forEach(q=>q.n=q.d-mx));
+  const raw=Math.max(-300,...H.map(q=>q.d),...V.map(q=>q.d));   // strongest measured S21, whatever is plotted
+  return {tr,AR,max:raw};
+}
+function arMetrics(p,full){   // peak, half-power beamwidth, front-to-back and highest sidelobe of one normalised trace
+  if(p.length<3)return null;
+  const n=p.length;let k=0;p.forEach((q,i)=>{if(q.n>p[k].n)k=i});
+  const at=i=>full?p[(i%n+n)%n]:p[i],pk=p[k].n,edge=dir=>{
+    for(let s=1;s<n;s++){const i=k+dir*s;if(!full&&(i<0||i>=n))return null;const q=at(i),pr=at(i-dir);
+      if(q.n<pk-3){const u=(pr.n-(pk-3))/((pr.n-q.n)||1);let a0=pr.a,a1=q.a;if(dir>0&&a1<a0)a1+=360;if(dir<0&&a1>a0)a1-=360;return a0+(a1-a0)*u}}
+    return null};
+  const lo=edge(-1),hi=edge(1),bw=lo!=null&&hi!=null?Math.abs(hi-lo):null;
+  const back=p.find(q=>((q.a-(p[k].a+180))%360+360)%360<1e-6);
+  // sidelobe: walk out of the main lobe to the first minimum each side, then the highest local maximum beyond
+  const out=dir=>{let i=k;for(let s=1;s<n;s++){const j=k+dir*s;if(!full&&(j<0||j>=n))return i;if(at(j).n>at(j-dir).n)return j-dir;i=j}return i};
+  const a=((out(-1)%n)+n)%n,b=((out(1)%n)+n)%n;let sl=null;
+  for(let i=0;i<n;i++){const inMain=full?((i-a+n)%n)<=((b-a+n)%n)||i===k:i>=a&&i<=b;if(inMain||(!full&&(i===0||i===n-1)))continue;const l=at(i-1),r=at(i+1),q=p[i];if(q.n>=l.n&&q.n>=r.n&&(sl==null||q.n>sl.n))sl=q}
+  return {peak:p[k],bw,lo,hi,fb:back?pk-back.n:null,sl};
+}
+
+// -- drawing
+function arPolarDraw(cv,c,T,floor,fi){
+  const pw=cv.parentElement.clientWidth-24,sz=Math.max(260,Math.min(pw,deskOn?Math.max(320,innerHeight-210):pw));
+  cv.style.width=sz+'px';cv.style.height=sz+'px';
+  const {x,w,h}=setup(cv),cx=w/2,cy=h/2,R=Math.min(w,h)/2-26,rr=d=>R*Math.max(0,(d-floor)/(-floor)),P=(a,d)=>[cx+rr(d)*Math.sin(a*Math.PI/180),cy-rr(d)*Math.cos(a*Math.PI/180)];
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;
+  const rings=[0,-3,-10,-20,-30,-40,-50].filter(v=>v>=floor);
+  rings.forEach(v=>{x.strokeStyle=css('--grid');x.setLineDash(v===-3?[4,4]:[]);x.beginPath();x.arc(cx,cy,rr(v),0,7);x.stroke()});x.setLineDash([]);
+  x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle=css('--line');x.stroke();
+  x.fillStyle=css('--mute');x.textAlign='left';rings.forEach(v=>{if(v>floor)x.fillText(v+' dB',cx+3,cy-rr(v)+11)});
+  x.textAlign='center';
+  for(let a=0;a<360;a+=30){const [x1,y1]=P(a,0),[x0,y0]=P(a,floor);x.strokeStyle=css('--grid');x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const [tx,ty]=[cx+(R+14)*Math.sin(a*Math.PI/180),cy-(R+14)*Math.cos(a*Math.PI/180)+4];x.fillText(a+'°',tx,ty)}
+  const full=arFull(c);
+  T.tr.forEach(t=>{
+    if(!t.p.length)return;
+    x.strokeStyle=x.fillStyle=css(t.col);x.lineWidth=2;x.beginPath();
+    t.p.forEach((q,i)=>{const [X,Y]=P(q.a,q.n);i?x.lineTo(X,Y):x.moveTo(X,Y)});
+    if(full&&t.p.length===arAngles(c).length)x.closePath();
+    x.stroke();t.p.forEach(q=>{const [X,Y]=P(q.a,q.n);x.beginPath();x.arc(X,Y,2.4,0,7);x.fill()});
+  });
+  // where the turntable should be now
+  const [ax,ay]=P(arAng,0);x.save();x.strokeStyle=css('--mk');x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(ax,ay);x.stroke();x.restore();
+  x.fillStyle=css('--mk');x.beginPath();x.arc(ax,ay,5,0,7);x.fill();
+  // legend
+  x.textAlign='left';x.font='12px "Schibsted Grotesk",sans-serif';let ly=14;
+  T.tr.forEach(t=>{x.fillStyle=css(t.col);x.fillRect(6,ly-8,14,3);x.fillStyle=css('--ink');x.fillText(t.n+(t.p.length?'':' (none yet)'),24,ly);ly+=16});
+}
+function arRectDraw(cv,c,series,lo,hi,yl,ref){
+  const {x,w,h}=setup(cv),L=44,R=10,T=10,B=24,A=arAngles(c),a0=c.start,a1=Math.max(c.stop,a0+1),px=a=>L+(w-L-R)*(a-a0)/(a1-a0),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;x.strokeStyle=css('--grid');x.fillStyle=css('--mute');
+  const st=(hi-lo)>30?10:(hi-lo)>12?5:2;x.textAlign='right';
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v+(yl||''),L-5,y+4)}
+  x.textAlign='center';const sa=niceUp((a1-a0)/(w<420?4:8));
+  for(let a=Math.ceil(a0/sa)*sa;a<=a1+1e-9;a+=sa){const X=px(a);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.fillText(a+'°',X,h-7)}
+  if(ref!=null){x.save();x.setLineDash([5,4]);x.strokeStyle=css('--ok');const y=py(ref);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.restore()}
+  series.forEach(t=>{if(!t.p.length)return;x.strokeStyle=x.fillStyle=css(t.col);x.lineWidth=2;x.beginPath();t.p.forEach((q,i)=>{const X=px(q.a),Y=py(t.k?q[t.k]:q.n);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+    t.p.forEach(q=>{x.beginPath();x.arc(px(q.a),py(t.k?q[t.k]:q.n),2.2,0,7);x.fill()})});
+  x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);const X=px(arAng);if(X>=L&&X<=w-R){x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke()}x.restore();
+}
+function arRender(){
+  if(!arOn)return;
+  arUI();
+  const c=arCut(),fi=arFidx(),F=arS.f||(sw&&sw.f)||[],fl=+arS.setup.floor||-40,show=$('arShow').value;
+  const T=arTraces(c,fi,show);
+  $('arPT').textContent=c.name+' pattern at '+(F.length?(F[fi]/1e6).toFixed(3)+' MHz':'—')+' (normalised)';
+  arPolarDraw($('arPolar'),c,T,fl,fi);
+  arRectDraw($('arRect'),c,T.tr.map(t=>({p:t.p,col:t.col})),fl,0,' dB');
+  const hasAR=T.AR.length>1;$('arARp').hidden=!hasAR;
+  if(hasAR){const top=Math.max(6,Math.ceil(Math.min(30,Math.max(...T.AR.map(q=>q.d)))/5)*5);arRectDraw($('arAR'),c,[{p:T.AR,col:'--t2',k:'d'}],0,top,' dB',3)}
+  // results for the main trace (the stronger one)
+  const main=T.tr.slice().sort((u,v)=>Math.max(-300,...v.p.map(q=>q.n))-Math.max(-300,...u.p.map(q=>q.n)))[0],m=main&&arMetrics(main.p,arFull(c));
+  const cd=(l,v,cl,wd)=>`<div${wd?' class="wide"':''}><span>${l}</span><strong${cl?` class="${cl}"`:''}>${v}</strong></div>`;
+  let h='';
+  if(m){
+    h+=cd('Peak ('+main.n+')',m.peak.a+'°')+cd('Beamwidth (−3 dB)',m.bw!=null?m.bw.toFixed(0)+'°':'wider than the cut')+cd('Front-to-back',m.fb!=null?m.fb.toFixed(1)+' dB':'–')+cd('Highest sidelobe',m.sl?m.sl.n.toFixed(1)+' dB at '+m.sl.a+'°':'none');
+  }else h+=cd('Results','Capture at least three angles to see the pattern figures.','',1);
+  if(hasAR){
+    const pk=m?m.peak.a:0,q=T.AR.reduce((b,q)=>Math.abs(q.a-pk)<Math.abs(b.a-pk)?q:b,T.AR[0]),good=T.AR.filter(q=>q.d<3);
+    let run='nowhere';   // the stretch of angles around the peak where the axial ratio stays under 3 dB
+    if(q.d<3){const n=T.AR.length,i0=T.AR.indexOf(q),fullc=arFull(c)&&n===arAngles(c).length;let l=i0,r=i0;
+      for(let s=1;s<n;s++){const j=fullc?(i0-s+n)%n:i0-s;if(j<0||T.AR[j].d>=3)break;l=j}
+      for(let s=1;s<n;s++){const j=fullc?(i0+s)%n:i0+s;if(j>=n||T.AR[j].d>=3)break;r=j}
+      const w=((T.AR[r].a-T.AR[l].a)+360)%360||(l===r?0:360);run=T.AR[l].a+'° to '+T.AR[r].a+'° ('+w+'° wide)'}
+    h+=cd('Axial ratio at '+q.a+'°',q.d.toFixed(1)+' dB',q.d<3?'ok':'bad')+cd('Sense',q.s)+cd('Axial ratio under 3 dB around the peak',run,q.d<3?'':'bad',1);
+  }
+  const lam=arLam(),sl=arS.sep/lam;
+  h+=cd('Separation',arS.sep+' m = '+sl.toFixed(1)+' λ',sl<2?'bad':'',0)+cd('Strongest reading',T.max>-299?T.max.toFixed(1)+' dB (S21)':'–');
+  $('arRes').innerHTML=h;
+  // live level at the chosen frequency
+  const lv=sw&&sw.t&&sw.f.length===(arS.f||sw.f).length?dBc(sw.t[Math.min(fi,sw.t.length-1)]):null,cap=c.pass[arPol][arAng];
+  $('arLiveTxt').textContent=lv!=null?(timer?'Live':'Last sweep')+' at '+((F[fi]||sw.f[fi])/1e6).toFixed(3)+' MHz: '+lv.toFixed(1)+' dB'+(cap?' (captured here: '+dBc(arX(cap,fi)).toFixed(1)+' dB)':''):'';
+}
+
+// -- panel
+function arUI(){
+  const S=$('arbar');if(!S||!arOn)return;
+  const u=arS.setup,c=arCut(),A=arAngles(c),a=document.activeElement,put=(id,v)=>{if(a!==$(id))$(id).value=v};
+  S.querySelectorAll('[data-g]').forEach(b=>{const o=b.dataset.g===arOpen;b.setAttribute('aria-expanded',o);$('g_'+b.dataset.g).hidden=!o});
+  put('arC',u.c);put('arSp',u.sp);put('arN',u.n);put('arAvg',u.avg);put('arFloor',u.floor);$('arLiveChk').checked=!!u.live;
+  const lock=!!arS.f;['arC','arSp','arN'].forEach(id=>$(id).disabled=lock);
+  $('arSetNote').textContent=lock?'Frequency settings are fixed for this session, because the captures share them. Start a new session (under Session) to change them.':'These apply to every capture in the session. Narrow spans with few points capture fastest.';
+  $('arCutSel').innerHTML=arS.cuts.map((k,i)=>`<option value="${i}"${i===arS.cur?' selected':''}>${k.name.replace(/</g,'&lt;')} · ${arCount(k)} captures</option>`).join('');
+  put('arCutName',c.name);put('arPlane',c.plane);put('arStart',c.start);put('arStop',c.stop);put('arStep',c.step);
+  $('arCutHint').textContent=c.plane==='el'?'Elevation: lay the antenna on its side on the turntable with its top (for a QFH, its axis) pointing at the source at 0°. Turning it then sweeps from zenith (0°) through the horizon (90°) to nadir (180°).':c.plane==='az'?'Azimuth: stand the antenna as it is used and turn it about its vertical axis. 0° is its front (or a mark you choose) facing the source.':'Any other cut: note how the antenna was mounted in the cut’s name.';
+  S.querySelectorAll('[data-arpol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.arpol===arPol));$('arSwap').checked=!!arS.swap;
+  const r=arS.ref;$('arRefTxt').textContent=r.H&&r.V?'Range check done: circular results are corrected.':r.H||r.V?'One of the two range references is captured.':'No range check: circular results assume the range treats H and V alike.';
+  put('arName',arS.name);put('arSep',arS.sep);
+  const lam=arLam(),sl=arS.sep/lam;
+  $('arSepTxt').textContent=arS.sep+' m is '+sl.toFixed(2)+' wavelengths at '+u.c+' MHz (λ = '+lam.toFixed(2)+' m). '+(sl<2?'Below 2 λ the antennas are close to each other’s near field: patterns are fine for comparing, but nulls look shallower than they are.':'Good.');
+  $('sum_arSet').textContent=u.c+' MHz ±'+(u.sp/2)+' · '+u.n+' pts';
+  $('sum_arCutG').textContent=c.name+' · '+arCount(c,'H')+' H / '+arCount(c,'V')+' V of '+A.length;
+  $('sum_arPolG').textContent='Source '+(arPol==='H'?'horizontal':'vertical')+(r.H&&r.V?' · range checked':'');
+  $('sum_arSes').textContent=arS.name+' · '+arS.sep+' m ('+sl.toFixed(1)+' λ)';
+  $('sum_arSes').parentElement.classList.toggle('warn',sl<2);
+  put('arAngIn',arAng);
+  const done=c.pass[arPol][arAng];
+  $('arAngSub').textContent=(arPol==='H'?'Horizontal':'Vertical')+' source · '+c.name+' · '+arCount(c,arPol)+' of '+A.length+' captured'+(done?' · this angle is already captured (Capture replaces it)':'');
+  $('arCap').disabled=$('arCheck').disabled=arBusy;$('arUndo').disabled=arBusy||!arUndo.length;
+  $('arMsg').textContent=arMsg;
+  const F=arS.f||(sw&&sw.f)||[];$('arF').max=Math.max(0,F.length-1);if(a!==$('arF'))$('arF').value=arFidx();$('arFTxt').textContent=F.length?(F[arFidx()]/1e6).toFixed(3)+' MHz':'';
+}
+const arKeys=$('arbar').querySelectorAll('.sakeys [data-g]');
+arKeys.forEach(b=>b.onclick=()=>{arOpen=arOpen===b.dataset.g?null:b.dataset.g;arUI();render()});
+function arSetup(){const u=arS.setup;if(arS.f)return;u.c=+$('arC').value||u.c;u.sp=Math.max(.01,+$('arSp').value||u.sp);u.n=+$('arN').value;arApplySetup();arSave();arFi=-1;runSweep()}
+['arC','arSp','arN'].forEach(id=>$(id).onchange=arSetup);
+$('arAvg').onchange=()=>{arS.setup.avg=+$('arAvg').value;arSave();arUI()};
+$('arFloor').onchange=()=>{arS.setup.floor=+$('arFloor').value;arSave();render()};
+$('arLiveChk').onchange=()=>{arS.setup.live=$('arLiveChk').checked;arSave();setAuto(arS.setup.live);arUI()};
+$('arCutSel').onchange=()=>{arS.cur=+$('arCutSel').value;const A=arAngles(arCut());arAng=A.find(a=>!arCut().pass[arPol][a])??A[0];arUndo=[];arSave();render()};
+$('arCutName').onchange=()=>{arCut().name=$('arCutName').value.trim()||arCut().name;arSave();render()};
+$('arPlane').onchange=()=>{arCut().plane=$('arPlane').value;arSave();render()};
+['arStart','arStop','arStep'].forEach(id=>$(id).onchange=()=>{
+  const c=arCut(),s=+$('arStart').value,e=+$('arStop').value,st=+$('arStep').value;
+  if(arCount(c)&&st!==c.step){arMsg='This cut already has captures at '+c.step+'° steps; make a new cut for a different step.';arUI();return}
+  if(isFinite(s)&&isFinite(e)&&e>s&&e-s<720){c.start=s;c.stop=e}c.step=st;
+  if(!arAngles(c).includes(arAng))arAng=arAngles(c)[0];arSave();render()});
+$('arCutNew').onclick=()=>{const n=arS.cuts.length+1;arS.cuts.push(arNewCut('Cut '+n,'az'));arS.cur=arS.cuts.length-1;arAng=0;arUndo=[];arOpen='arCutG';arSave();render()};
+$('arCutDel').onclick=()=>{
+  if(arS.cuts.length<2){arMsg='A session keeps at least one cut.';arUI();return}
+  const c=arCut();if(arCount(c)&&!$('arCutDel').dataset.sure){$('arCutDel').dataset.sure=1;$('arCutDel').textContent='Press again to delete '+arCount(c)+' captures';setTimeout(()=>{delete $('arCutDel').dataset.sure;$('arCutDel').textContent='Delete this cut'},4000);return}
+  delete $('arCutDel').dataset.sure;$('arCutDel').textContent='Delete this cut';arS.cuts.splice(arS.cur,1);arS.cur=0;arUndo=[];arSave();render()};
+$('arbar').querySelectorAll('[data-arpol]').forEach(b=>b.onclick=()=>{arPol=b.dataset.arpol;const c=arCut(),A=arAngles(c);arAng=A.find(a=>!c.pass[arPol][a])??A[0];arMsg='Source '+(arPol==='H'?'horizontal':'vertical')+'. Rotate the source antenna to match, then capture the cut.';render()});
+$('arSwap').onchange=()=>{arS.swap=$('arSwap').checked;arSave();render()};
+$('arRefH').onclick=()=>arCapture('refH');$('arRefV').onclick=()=>arCapture('refV');
+$('arRefClr').onclick=()=>{arS.ref={H:null,V:null};arSave();render()};
+$('arName').onchange=()=>{arS.name=$('arName').value.trim()||arS.name;arSave();arUI()};
+$('arSep').onchange=()=>{const v=+$('arSep').value;if(v>0){arS.sep=v;arSave();render()}};
+$('arNewS').onclick=()=>{
+  if(arAny()&&!$('arNewS').dataset.sure){$('arNewS').dataset.sure=1;$('arNewS').textContent='Press again: this clears the captures in this browser (save a session file first if you want them)';setTimeout(()=>{delete $('arNewS').dataset.sure;$('arNewS').textContent='New session'},5000);return}
+  delete $('arNewS').dataset.sure;$('arNewS').textContent='New session';
+  const keep={name:arS.name,sep:arS.sep,setup:arS.setup};arS=arNew();Object.assign(arS,keep);arAng=0;arUndo=[];arFi=-1;arMsg='New session started.';arSave();arApplySetup();runSweep();render()};
+$('arF').oninput=()=>{arFi=+$('arF').value;render()};
+$('arShow').onchange=render;
+$('arCap').onclick=()=>arCapture();$('arCheck').onclick=()=>arCapture('check');
+$('arSkip').onclick=()=>{const c=arCut(),A=arAngles(c),i=A.indexOf(arAng);arAng=A[(i+1)%A.length];arMsg='';render()};
+$('arUndo').onclick=()=>{const u=arUndo.pop();if(!u)return;const c=arS.cuts[u.cut];if(!c)return;if(u.prev)c.pass[u.pol][u.a]=u.prev;else delete c.pass[u.pol][u.a];arS.cur=u.cut;arPol=u.pol;arAng=u.a;arMsg='Removed the capture at '+u.a+'°.';arSave();render()};
+const arStepAng=d=>{const c=arCut(),A=arAngles(c),i=A.indexOf(arAng);arAng=A[((i<0?0:i)+d+A.length)%A.length];render()};
+$('arAngDn').onclick=()=>arStepAng(-1);$('arAngUp').onclick=()=>arStepAng(1);
+$('arAngIn').onchange=()=>{const v=+$('arAngIn').value,A=arAngles(arCut());if(!A.length)return;arAng=A.reduce((b,a)=>Math.abs(a-v)<Math.abs(b-v)?a:b,A[0]);render()};
+document.addEventListener('keydown',e=>{
+  if(!arOn||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+  const t=e.target,typing=t.closest&&t.closest('input,select,textarea');
+  if(e.key===' '&&!typing&&!(t.closest&&t.closest('button'))){e.preventDefault();arCapture()}
+  else if(!typing&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!(t.closest&&t.closest('canvas,input'))){e.preventDefault();arStepAng(e.key==='ArrowLeft'?-1:1)}
+  else if(e.key==='Escape'&&arOpen){arOpen=null;render()}
+});
+// -- files
+const arFname=ext=>defName().replace(/_S\d+.*$/,'')+'_'+(arS.name||'antenna').replace(/[^\w-]+/g,'-').slice(0,30)+'_'+arCut().name.replace(/[^\w-]+/g,'-').slice(0,20)+'.'+ext;
+$('arSaveF').onclick=async()=>{$('arSesTxt').textContent=await saveOut(arFname('json').replace(/_[^_]+\.json$/,'.json'),JSON.stringify(arS),'application/json')};
+$('arLoadF').onclick=()=>$('arFile').click();
+$('arFile').onchange=async()=>{const f=$('arFile').files[0];if(!f)return;try{const s=JSON.parse(await f.text());if(!(s&&s.v===1&&Array.isArray(s.cuts)&&s.cuts.length))throw new Error('not a Fathom antenna-range session');arS=s;arS.cur=0;arUndo=[];arFi=-1;arAng=arAngles(arCut())[0]||0;arSave();arApplySetup();runSweep();$('arSesTxt').textContent='Opened '+f.name+'.'}catch(e){$('arSesTxt').textContent='Could not open it: '+e.message}$('arFile').value='';render()};
+$('arCsv').onclick=async()=>{
+  const F=arS.f;if(!F){$('arSesTxt').textContent='Nothing captured yet.';return}
+  const rows=['cut,plane,source_pol,angle_deg,freq_hz,s21_re,s21_im,s21_db'];
+  arS.cuts.forEach(c=>['H','V'].forEach(p=>arAngles(c).forEach(a=>{const d=c.pass[p][a];if(!d)return;F.forEach((f,i)=>rows.push([JSON.stringify(c.name),c.plane,p,a,f,d[2*i],d[2*i+1],dBc(arX(d,i)).toFixed(3)].join(',')))})));
+  $('arSesTxt').textContent=await saveOut(arFname('csv').replace(/_[^_]+\.csv$/,'.csv'),rows.join('\n')+'\n','text/csv');
+};
+$('arPng').onclick=async()=>{
+  const pc=$('arPolar'),rc=$('arRect'),ac=$('arARp').hidden?null:$('arAR'),dpr=Math.max(devicePixelRatio||1,2),pad=12,F='"Schibsted Grotesk",sans-serif';
+  const pr=pc.getBoundingClientRect(),rr=rc.getBoundingClientRect(),W=Math.max(pr.width,rr.width)+2*pad+300,H=56+pr.height+rr.height+(ac?ac.getBoundingClientRect().height+12:0)+3*pad;
+  const cv=document.createElement('canvas');cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);x.fillStyle=css('--bg');x.fillRect(0,0,W,H);
+  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('Fathom · '+arS.name+' · '+$('arPT').textContent,pad,24);
+  x.fillStyle=css('--mute');x.font='12px '+F;x.fillText(new Date().toLocaleString()+' · '+$('arShow').selectedOptions[0].text+' · separation '+arS.sep+' m',pad,42);
+  let y=56;x.fillStyle=css('--panel');x.fillRect(pad,y,pr.width,pr.height);x.drawImage(pc,pad,y,pr.width,pr.height);
+  x.font='12px '+F;let ty=y+16;[...$('arRes').children].forEach(d=>{x.fillStyle=css('--mute');x.fillText(d.children[0].textContent,pad+pr.width+16,ty);x.fillStyle=css('--ink');x.fillText(d.children[1].textContent,pad+pr.width+16,ty+15);ty+=36});
+  y+=pr.height+pad;x.fillStyle=css('--panel');x.fillRect(pad,y,rr.width,rr.height);x.drawImage(rc,pad,y,rr.width,rr.height);
+  if(ac){y+=rr.height+pad;const r2=ac.getBoundingClientRect();x.fillRect(pad,y,r2.width,r2.height);x.drawImage(ac,pad,y,r2.width,r2.height)}
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));$('arSesTxt').textContent=await saveOut(arFname('png'),blob,'image/png');
+};
+
+// -- demo: a QFH-like antenna (RHCP, strongest along its axis, more linear towards the horizon) at 137.9 MHz, 3 m away
+function demoRange(f0,f1,n){
+  const out={f:[],g:[],s21:[],t:[]},c=arCut(),a=arAng*Math.PI/180;
+  let R,L,Lph=.7;
+  if(c.plane==='el'){R=Math.max(.03,.56+.44*Math.cos(a));L=.05+.2*Math.abs(Math.sin(a))**1.5+.06*(1-Math.cos(a))/2}
+  else{R=.42*(1+.12*Math.cos(2*a+.4));L=.2*(1+.35*Math.cos(2*a+1.1));Lph=.7+.5*Math.sin(a)}
+  const s=Math.SQRT1_2,Lc=[L*Math.cos(Lph),L*Math.sin(Lph)],H=[(R+Lc[0])*s,Lc[1]*s],V=[Lc[1]*s,(R-Lc[0])*s];
+  for(let i=0;i<n;i++){
+    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**(-36/20)*q,ph=-2*Math.PI*f*3/C0;
+    const rg=arPol==='H'||arDemoRef==='H'?[.92,0]:[Math.cos(.17),Math.sin(.17)];   // the demo range treats H and V slightly differently (−0.7 dB, 10°)
+    let z=arDemoRef?[.8,0]:(arPol==='H'?H:V);   // range check: a dipole on the turntable
+    z=[z[0]*rg[0]-z[1]*rg[1],z[0]*rg[1]+z[1]*rg[0]];
+    const e=[Math.cos(ph),Math.sin(ph)],v=[base*(z[0]*e[0]-z[1]*e[1])+(Math.random()-.5)*4e-5,base*(z[0]*e[1]+z[1]*e[0])+(Math.random()-.5)*4e-5];
+    out.f.push(f);out.g.push([0,0]);out.t.push(v);out.s21.push(dBc(v));
+  }
+  return out;
 }
 
 addEventListener('resize',render);

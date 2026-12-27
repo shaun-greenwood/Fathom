@@ -34,6 +34,11 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - Plots: magnitude, VSWR, Smith chart, TDR (reflections against distance, with cable type and length estimate), phase, unwrapped phase and group delay, in 1 to 4 plots at once.
   - Calibration: software Short/Open/Load plus optional Through, saved and loaded as JSON, with a default calibration for each model.
   - Analysis: pass/fail masks, up to 8 markers with a bandwidth tool, stored traces, and Touchstone import and export.
+- **Antenna range** (NanoVNA S21): radiation patterns with a manual turntable.
+  - CH0 feeds a fixed source antenna and CH1 receives from the antenna under test. Each capture (Space) stores a whole S21 sweep, so patterns can be viewed at any frequency afterwards.
+  - Azimuth and elevation cuts in polar and rectangular plots, with beamwidth, front-to-back and sidelobes.
+  - Capturing a cut with the source horizontal and again vertical gives the RHCP and LHCP patterns, the axial ratio and the sense. An optional range check (a dipole, H→H and V→V) corrects for the range treating H and V differently.
+  - Undo, drift check, autosave, session files, and CSV and PNG export. A simulated QFH stands in when no NanoVNA is connected.
 - **tinySA spectrum analyser:** settings are grouped like a bench analyser.
   - Frequency: start/stop, centre/span or zero span, plus Low/High input stitching.
   - Amplitude: reference level and scale per division.
