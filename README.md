@@ -1,0 +1,43 @@
+# RFMeasure
+
+A browser console for NanoVNA vector network analysers and tinySA spectrum analysers. It's one self-contained HTML file with no install, no build step and no external libraries apart from a Google Font.
+
+It talks to the instrument over **Web Serial**, so it needs **Chrome or Edge on a computer** with the instrument plugged in by USB. With no instrument connected, it runs on built-in demo data, so you can try everything offline.
+
+## Running it
+
+Download `index.html` and open it in Chrome or Edge, then press **Connect NanoVNA**. Opening the file locally is the most reliable way: file downloads and folder pickers work there.
+
+If GitHub Pages is turned on for this repository (Settings → Pages → deploy from the `main` branch), the app is also served at `https://shaun-greenwood.github.io/RFMeasure/`.
+
+## Quick tasks
+
+The start page is laid out for a phone and offers four guided measurements. Each one first scans the instrument's whole frequency range quickly, then zooms in on the part that matters.
+
+| Task | What it shows |
+|---|---|
+| Antenna VSWR | Where the antenna is better than 2:1 (or 1.5:1, or 3:1), with a button for each band it finds |
+| Antenna match | Impedance on a Smith chart, resistance and reactance against frequency, resonances, and two L-network matching options |
+| Cable fault finder | Cable length and the distance to every joint or damaged spot, from a long-reach scan followed by a sweep sized to the cable |
+| Bandwidth | Filter or amplifier edges, centre, Q and gain or loss, with a button for each passband and an optional "Look near" frequency |
+
+Each task can keep its own calibration, made with the **Calibrate** button. If it has none, it uses the model's default calibration.
+
+## Full console
+
+- **NanoVNA:** S11 and S21 sweeps with up to 16 stitched segments.
+  - Plots: magnitude, VSWR, Smith chart, phase, unwrapped phase and group delay, in 1 to 4 plots at once.
+  - Calibration: software Short/Open/Load plus optional Through, saved and loaded as JSON, with a default calibration for each model.
+  - Analysis: pass/fail masks, a TDR (time-domain reflection) view, up to 8 markers with a bandwidth tool, stored traces, and Touchstone import and export.
+- **tinySA:** spectrum analyser with Low/High input stitching, max/min hold, averaging and a waterfall, plus a signal generator with modulation and sweep.
+- **Colour schemes:** Light, Dark, CRT, Terminal, Cyberpunk, Steampunk and Disney.
+
+## Status
+
+Only part of this has been tested on real hardware. Some instrument commands are still assumptions until they've been tried on a real device:
+
+- NanoVNA text shell: `sweep`, `frequencies`, `data 0/1`, `cal on/off`.
+- NanoVNA V2: binary protocol.
+- tinySA: `scan`, `rbw`, `trace`, `mode`, and the generator commands.
+
+If something doesn't work, the status line shows the instrument's replies, which help track down the problem.

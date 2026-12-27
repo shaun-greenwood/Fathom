@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NanoVNA web console</title>
+<meta name="claude:search" content="A browser console for NanoVNA vector network analysers and tinySA spectrum analysers, with a phone-friendly start page of quick tasks: antenna VSWR, antenna impedance matching, cable fault finding (distance to fault) and filter or amplifier bandwidth. It plots S11 and S21, Smith charts and time-domain reflections, and handles calibration. Similar to NanoVNA-Saver.">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ece5;--panel:#f8f9f5;--ink:#1c2b30;--mute:#5d6e70;--grid:#cdd4cb;--t1:#0d7a70;--t2:#b3432b;--mk:#1c2b30;--line:#c3cbc1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101719;--panel:#182225;--ink:#dce8e5;--mute:#8ea2a3;--grid:#2b3a3d;--t1:#4fd1c1;--t2:#f2906f;--mk:#dce8e5;--line:#2f3f42;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101719;--panel:#182225;--ink:#dce8e5;--mute:#8ea2a3;--grid:#2b3a3d;--t1:#4fd1c1;--t2:#f2906f;--mk:#dce8e5;--line:#2f3f42;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Schibsted Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0;font-weight:700}
+.status{font-size:13px;color:var(--mute)}
+.status b{color:var(--t1)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{width:110px}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--t1);color:var(--on1,#fff);border-color:var(--t1)}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--t1);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.panel h2{font-size:13px;margin:0 0 6px;color:var(--mute);font-weight:600}
+canvas{width:100%;display:block;border-radius:4px}
+#mag{height:300px;cursor:crosshair}
+#smith{aspect-ratio:1/1;max-height:420px;margin:0 auto}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.read div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.read span{display:block;font-size:12px;color:var(--mute)}
+.read strong{font-size:20px;font-weight:700}
+.mk{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
+.mk input{flex:1;padding:0}
+.brand{display:flex;align-items:center;gap:10px;position:relative}
+#burger{font-size:18px;line-height:1;padding:6px 10px}
+.menu{position:absolute;top:100%;left:0;margin-top:6px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;min-width:190px;display:flex;flex-direction:column;gap:4px}
+.menu[hidden]{display:none}
+.menu button{text-align:left;border:0;background:transparent}
+.menu button:hover{background:var(--bg)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,94vw);max-height:92vh}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:18px}
+dialog textarea,dialog input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.std{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.std small{display:block;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+button[aria-pressed="true"]{background:var(--t1);color:var(--on1,#fff);border-color:var(--t1)}
+:root{--ok:#1f7a3d;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#5dd28a;--bad:#ff7b6b}}
+:root[data-theme="dark"]{--ok:#5dd28a;--bad:#ff7b6b}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:6px 14px}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--t1);color:var(--t1)}
+.mkgrp{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.mkgrp h3{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px;margin:0 0 6px;border:1px solid var(--mute);color:var(--mute)}
+.badge[hidden]{display:none}.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.bad{color:var(--bad);border-color:var(--bad)}
+#plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.phead h2{margin:0}
+.pc{height:300px;cursor:crosshair}
+.pc.smith{height:auto;aspect-ratio:1/1;max-height:420px;margin:0 auto;cursor:default}
+.mt{border-collapse:collapse;width:100%;font-size:13px}
+.mt th,.mt td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt th{color:var(--mute);font-weight:600}
+.mt tr.on td{background:var(--bg)}
+.mt tbody tr{cursor:pointer}
+details>summary{cursor:pointer}
+details[open]>summary{margin-bottom:10px}
+.stRow{display:flex;gap:8px;align-items:center;margin:4px 0}
+.stRow input[type=text]{flex:1;min-width:120px}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+#wf{cursor:default}
+.menu{max-height:75vh;overflow:auto}
+body.sa .vo,body.sg .vo,body.sg .ng{display:none!important}
+body:not(.sa) .so{display:none!important}
+body:not(.sg) .gen{display:none!important}
+body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.read,body.sg #analysis,body.sg .phead select,body.sg #markers,body.sg #traces,body.sg .mk,body.sg #stBtn{display:none}
+.mt.sa :is(th,td):nth-child(n+4):nth-child(-n+6){display:none}
+.mt.nph :is(th,td):nth-child(5){display:none}
+:root[data-theme="crt"]{--bg:#858d82;--panel:#c8cdc0;--ink:#1d2421;--mute:#3f4a44;--grid:#9aa196;--line:#4f5852;--t1:#c23b22;--t2:#2d5d8a;--mk:#111;--ok:#2d7a34;--bad:#b3261a;--on1:#fff;color-scheme:light;accent-color:#c23b22}
+:root[data-theme="crt"] #crtv{--bg:#020a04;--panel:#041a0b;--ink:#9dffa8;--mute:#4aa95a;--grid:#0f3a1a;--line:#1c5a28;--t1:#4dff6a;--t2:#ffd24a;--mk:#eaffee;--ok:#4dff6a;--bad:#ff5a4a}
+:root[data-theme="terminal"]{--bg:#0c0a06;--panel:#14100a;--ink:#ffb52e;--mute:#b07a12;--grid:#3b2a0a;--line:#54390d;--t1:#ffd45e;--t2:#ff7a2e;--mk:#fff0c8;--ok:#ffd45e;--bad:#ff4d3a;--on1:#1a1000;color-scheme:dark}
+:root[data-theme="cyberpunk"]{--bg:#0b0420;--panel:#150a35;--ink:#e6f3ff;--mute:#9d8cff;--grid:#2b1a5c;--line:#4a2c93;--t1:#00f0ff;--t2:#ff2a9d;--mk:#f9ff4d;--ok:#39ff14;--bad:#ff3860;--on1:#07102a;color-scheme:dark}
+:root[data-theme="steampunk"]{--bg:#25190f;--panel:#35251a;--ink:#f0dfba;--mute:#b8975f;--grid:#55402a;--line:#7b5a33;--t1:#d9a441;--t2:#6fb7a0;--mk:#fff0c4;--ok:#9cc46b;--bad:#e0603f;--on1:#2a1a08;color-scheme:dark}
+:root[data-theme="disney"]{--bg:#e8f1ff;--panel:#ffffff;--ink:#162a6b;--mute:#5a6db3;--grid:#cfdcf6;--line:#b6c7ee;--t1:#1f5fd1;--t2:#e8344d;--mk:#b8860b;--ok:#1f9d55;--bad:#d62839;--on1:#fff;color-scheme:light}
+/* ---- CRT: a 1950s/60s instrument control panel; only the plots are phosphor CRT screens */
+:root[data-theme="crt"] body{font-family:"Franklin Gothic Medium","Arial Narrow","Helvetica Neue",Arial,sans-serif;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),radial-gradient(1200px 600px at 30% -10%,rgba(255,255,255,.2),transparent 60%),#858d82}
+:root[data-theme="crt"] h1{display:inline-block;background:#1f2321;color:#e9e4cf;padding:4px 16px;border:2px solid #b7bcb0;border-radius:3px;letter-spacing:.22em;text-transform:uppercase;font-size:16px;box-shadow:inset 0 0 0 2px #1f2321,0 2px 4px rgba(0,0,0,.5)}
+:root[data-theme="crt"] :is(.panel,.bar,dialog,.menu){background:linear-gradient(180deg,#d3d7cb,#bcc2b4);border:2px solid #4f5852;border-radius:6px;box-shadow:inset 0 1px 0 #f6f8ef,inset 0 -2px 0 rgba(0,0,0,.14),0 3px 6px rgba(0,0,0,.45)}
+:root[data-theme="crt"] :is(.panel,.bar){position:relative}
+:root[data-theme="crt"] :is(.panel,.bar,dialog)::before{content:"";position:absolute;inset:4px;pointer-events:none;background:radial-gradient(circle,#f3f4ee 0 1.2px,#8d938a 1.8px 3px,#3a3f3b 3.4px 3.9px,transparent 4.2px) left top/10px 10px no-repeat,radial-gradient(circle,#f3f4ee 0 1.2px,#8d938a 1.8px 3px,#3a3f3b 3.4px 3.9px,transparent 4.2px) right top/10px 10px no-repeat,radial-gradient(circle,#f3f4ee 0 1.2px,#8d938a 1.8px 3px,#3a3f3b 3.4px 3.9px,transparent 4.2px) left bottom/10px 10px no-repeat,radial-gradient(circle,#f3f4ee 0 1.2px,#8d938a 1.8px 3px,#3a3f3b 3.4px 3.9px,transparent 4.2px) right bottom/10px 10px no-repeat}
+:root[data-theme="crt"] label{text-transform:uppercase;letter-spacing:.07em;font-size:10.5px;font-weight:700;color:#2a322e;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+:root[data-theme="crt"] :is(.panel h2,summary h2){text-transform:uppercase;letter-spacing:.12em;color:#1d2421;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+:root[data-theme="crt"] button:not([role="tab"]){font-family:inherit;text-transform:uppercase;letter-spacing:.05em;font-weight:700;font-size:12px;color:#e9e4cf;background:linear-gradient(180deg,#3b403d,#1f2321);border:2px solid #101211;border-radius:4px;padding:6px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 #0b0d0c,0 5px 6px rgba(0,0,0,.5)}
+:root[data-theme="crt"] button:not([role="tab"]):hover{filter:brightness(1.15)}
+:root[data-theme="crt"] button:not([role="tab"]):active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 #0b0d0c}
+:root[data-theme="crt"] button[aria-pressed="true"]{color:#2a1500;border-color:#6a3d00;background:linear-gradient(180deg,#ffd993,#e89a20 55%,#c07408);box-shadow:inset 0 0 8px rgba(255,255,255,.65),0 0 10px rgba(255,170,40,.7),0 3px 0 #6a3d00}
+:root[data-theme="crt"] button.go{color:#fff;border-color:#5a0e06;background:linear-gradient(180deg,#ff8f7e,#d02a1a 60%,#a01a0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #5a0e06,0 5px 6px rgba(0,0,0,.5)}
+:root[data-theme="crt"] :is(input:not([type=checkbox],[type=range]),select,textarea){background:#0f1a12;color:#8dff9c;font-family:"Courier New",Courier,monospace;border:2px solid #5a625d;border-radius:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,.8)}
+:root[data-theme="crt"] .tabs button{text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#2a322e}
+:root[data-theme="crt"] .tabs button[aria-selected="true"]{color:#c23b22;border-bottom-color:#c23b22}
+:root[data-theme="crt"] :is(.pc,#wf,#tdrCv){width:calc(100% - 28px);margin:14px;border-radius:26px/20px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#0b2a14 0%,#04140a 70%,#020a04 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 6px rgba(120,255,150,.3),0 0 0 6px #202422,0 0 0 9px #8a9087,0 0 0 11px #2c302e,0 6px 12px rgba(0,0,0,.5)}
+:root[data-theme="crt"] .pc.smith{margin:14px auto}
+:root[data-theme="terminal"] body{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace}
+/* ---- cyberpunk: neon wireframe, chamfered plates, angular buttons */
+:root[data-theme="cyberpunk"]{accent-color:var(--t1)}
+:root[data-theme="cyberpunk"] body{background:radial-gradient(900px 420px at 88% -8%,rgba(255,42,157,.28),transparent 60%),radial-gradient(800px 480px at -5% 105%,rgba(0,240,255,.2),transparent 60%),linear-gradient(rgba(0,240,255,.06) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(0,240,255,.06) 1px,transparent 1px) 0 0/34px 34px,#0b0420;background-attachment:fixed}
+:root[data-theme="cyberpunk"] h1{text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-shadow:2px 0 #ff2a9d,-2px 0 #00f0ff}
+:root[data-theme="cyberpunk"] :is(.panel,.bar,dialog){border:0;border-radius:0;background:linear-gradient(155deg,rgba(34,14,82,.97),rgba(16,8,44,.97));box-shadow:inset 0 0 0 1px rgba(0,240,255,.5),inset 0 0 30px rgba(255,42,157,.1);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+:root[data-theme="cyberpunk"] :is(.panel,.bar){position:relative}
+:root[data-theme="cyberpunk"] :is(.panel,.bar,dialog)::before,:root[data-theme="cyberpunk"] :is(.panel,.bar,dialog)::after{content:"";position:absolute;width:20px;height:20px;pointer-events:none;background:linear-gradient(45deg,transparent calc(50% - 1px),var(--t1) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+:root[data-theme="cyberpunk"] :is(.panel,.bar,dialog)::before{top:0;right:0}
+:root[data-theme="cyberpunk"] :is(.panel,.bar,dialog)::after{bottom:0;left:0}
+:root[data-theme="cyberpunk"] dialog::backdrop{background:rgba(5,0,20,.72);backdrop-filter:blur(3px)}
+:root[data-theme="cyberpunk"] button:not([role="tab"]){border:0;border-radius:0;text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:12px;color:var(--t1);background:linear-gradient(135deg,#2b1070,#190a46);box-shadow:inset 0 0 0 1px var(--t1),inset 0 0 14px rgba(0,240,255,.22);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+:root[data-theme="cyberpunk"] button:not([role="tab"]):hover{color:#fff;background:linear-gradient(135deg,#4a1aa8,#2b1070)}
+:root[data-theme="cyberpunk"] button.go,:root[data-theme="cyberpunk"] button[aria-pressed="true"]{color:#07102a;background:linear-gradient(135deg,#00f0ff,#00a6ff 60%,#6a5cff);box-shadow:inset 0 0 0 1px #b8fbff}
+:root[data-theme="cyberpunk"] .tabs button{color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+:root[data-theme="cyberpunk"] .tabs button[aria-selected="true"]{color:var(--t1);border-bottom-color:var(--t2);text-shadow:0 0 8px var(--t1)}
+:root[data-theme="cyberpunk"] :is(input:not([type=checkbox],[type=range]),select,textarea){border:0;border-bottom:2px solid var(--t1);border-radius:0;background:rgba(0,240,255,.07)}
+/* ---- steampunk: riveted brass frames on dark leather, embossed brass buttons */
+:root[data-theme="steampunk"]{accent-color:#d9a441}
+:root[data-theme="steampunk"] body{font-family:Georgia,"Times New Roman",serif;background:radial-gradient(900px 500px at 15% -10%,rgba(255,200,120,.16),transparent 60%),repeating-linear-gradient(45deg,rgba(0,0,0,.1) 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,rgba(255,220,160,.035) 0 2px,transparent 2px 9px),#241810;background-attachment:fixed}
+:root[data-theme="steampunk"] h1{font-variant:small-caps;letter-spacing:.1em;color:#f4d58d;text-shadow:0 2px 0 #000,0 -1px 0 rgba(255,225,160,.35)}
+:root[data-theme="steampunk"] h1::before{content:"⚙ ";color:#d9a441}
+:root[data-theme="steampunk"] :is(.panel,.bar,dialog){border:9px solid transparent;border-image:linear-gradient(135deg,#f6d98f,#9b6a22 22%,#e8be63 45%,#7b4f16 70%,#f2cf7c) 1;border-radius:0;background:linear-gradient(180deg,#3a2818,#2b1c10);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),inset 0 0 34px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.5)}
+:root[data-theme="steampunk"] :is(.panel,.bar){position:relative}
+:root[data-theme="steampunk"] :is(.panel,.bar,dialog)::before{content:"";position:absolute;inset:-9px;pointer-events:none;background:radial-gradient(circle,#ffe7a6 0 1px,#c28a2c 1.6px 2.6px,#3d250a 3px 3.5px,transparent 3.8px) left top/9px 9px no-repeat,radial-gradient(circle,#ffe7a6 0 1px,#c28a2c 1.6px 2.6px,#3d250a 3px 3.5px,transparent 3.8px) right top/9px 9px no-repeat,radial-gradient(circle,#ffe7a6 0 1px,#c28a2c 1.6px 2.6px,#3d250a 3px 3.5px,transparent 3.8px) left bottom/9px 9px no-repeat,radial-gradient(circle,#ffe7a6 0 1px,#c28a2c 1.6px 2.6px,#3d250a 3px 3.5px,transparent 3.8px) right bottom/9px 9px no-repeat}
+:root[data-theme="steampunk"] dialog::backdrop{background:rgba(20,10,4,.75)}
+:root[data-theme="steampunk"] button:not([role="tab"]){font-family:inherit;font-weight:700;color:#2a1a08;border:1px solid #4a2e0c;border-radius:7px;background:linear-gradient(180deg,#f6d98f 0%,#d3a043 46%,#a77220 54%,#e0b358 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 0 #4a2e0c,0 4px 6px rgba(0,0,0,.5);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+:root[data-theme="steampunk"] button:not([role="tab"]):hover{filter:brightness(1.08)}
+:root[data-theme="steampunk"] button:not([role="tab"]):active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 #4a2e0c}
+:root[data-theme="steampunk"] button.go{color:#05281f;border-color:#0f3d31;background:linear-gradient(180deg,#a8e6d2,#4fb398 50%,#2f8a72 54%,#5cc3a8)}
+:root[data-theme="steampunk"] button[aria-pressed="true"]{color:#fff3d6;border-color:#3a1a08;background:linear-gradient(180deg,#8a4a22,#c0733a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65);text-shadow:0 -1px 0 rgba(0,0,0,.4)}
+:root[data-theme="steampunk"] .tabs button[aria-selected="true"]{color:#f6d98f;border-bottom-color:#d9a441}
+:root[data-theme="steampunk"] :is(input:not([type=checkbox],[type=range]),select,textarea){background:#1b110a;border:1px solid #8a6a3a;border-radius:3px;box-shadow:inset 0 2px 5px rgba(0,0,0,.75)}
+/* ---- disney-inspired: storybook sky, gold-and-blue framed cards, glossy pill buttons, sparkles */
+:root[data-theme="disney"]{accent-color:#e8344d}
+:root[data-theme="disney"] body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(circle,#f2c14e 0 1.6px,transparent 2.2px) 30px 40px/170px 150px,radial-gradient(circle,#ffffff 0 1.4px,transparent 2px) 95px 100px/130px 120px,radial-gradient(1100px 380px at 50% -8%,#ffffff 0%,transparent 70%),radial-gradient(520px 230px at 12% 106%,rgba(255,255,255,.95) 0 40%,transparent 72%),radial-gradient(620px 250px at 88% 108%,rgba(255,255,255,.9) 0 40%,transparent 72%),linear-gradient(180deg,#9cc4ff 0%,#cfe3ff 55%,#eaf3ff 100%);background-attachment:fixed}
+:root[data-theme="disney"] h1{font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;font-style:italic;font-weight:800;color:#1f3b9a;text-shadow:0 2px 0 #f2c14e,0 4px 8px rgba(31,59,154,.25)}
+:root[data-theme="disney"] h1::before{content:"✦ ";color:#f2b705}
+:root[data-theme="disney"] h1::after{content:" ✦";color:#f2b705}
+:root[data-theme="disney"] #plots{gap:24px}
+:root[data-theme="disney"] :is(.panel,.bar){border:0;border-radius:30px 30px 16px 16px;padding:16px 16px 12px;background:linear-gradient(180deg,#ffffff,#f1f7ff);box-shadow:0 0 0 3px #f2c14e,0 0 0 6px #1f4fc4,0 10px 18px rgba(20,50,140,.28)}
+:root[data-theme="disney"] :is(.panel,.bar){position:relative}
+:root[data-theme="disney"] :is(.panel,.bar)::before,:root[data-theme="disney"] :is(.panel,.bar)::after{content:"✦";position:absolute;color:#f2b705;font-size:17px;line-height:1;pointer-events:none;text-shadow:0 0 6px #fff,0 0 2px #fff}
+:root[data-theme="disney"] :is(.panel,.bar)::before{top:-15px;left:28px}
+:root[data-theme="disney"] :is(.panel,.bar)::after{bottom:-15px;right:28px;font-size:13px}
+:root[data-theme="disney"] dialog{border:0;border-radius:30px;box-shadow:0 0 0 3px #f2c14e,0 0 0 6px #1f4fc4,0 20px 50px rgba(0,0,40,.4)}
+:root[data-theme="disney"] dialog::backdrop{background:rgba(20,40,120,.45)}
+:root[data-theme="disney"] button:not([role="tab"]){font-weight:800;color:#fff;border:2px solid #f2c14e;border-radius:999px;padding:6px 14px;background:linear-gradient(180deg,#6fb0ff,#1f5fd1 60%,#1a4fb0);box-shadow:0 3px 0 #123a8f,0 6px 10px rgba(20,60,160,.3),inset 0 1px 0 rgba(255,255,255,.55);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+:root[data-theme="disney"] button:not([role="tab"]):hover{filter:brightness(1.08);transform:translateY(-1px)}
+:root[data-theme="disney"] button:not([role="tab"]):active{transform:translateY(2px);box-shadow:0 1px 0 #123a8f}
+:root[data-theme="disney"] button.go{color:#5a3a00;border-color:#fff;background:linear-gradient(180deg,#fff0a6,#ffc933 60%,#f2a900);box-shadow:0 3px 0 #b97a00,0 6px 10px rgba(150,100,0,.3),inset 0 1px 0 rgba(255,255,255,.8);text-shadow:0 1px 0 rgba(255,255,255,.5)}
+:root[data-theme="disney"] button[aria-pressed="true"]{color:#fff;border-color:#f2c14e;background:linear-gradient(180deg,#ff8fa0,#e8344d 60%,#c4223a);box-shadow:0 1px 0 #8f1427,inset 0 2px 5px rgba(0,0,0,.25)}
+:root[data-theme="disney"] .tabs button[aria-selected="true"]{color:#e8344d;border-bottom-color:#f2c14e}
+:root[data-theme="disney"] :is(input:not([type=checkbox],[type=range]),select,textarea){border:2px solid #9db8f0;border-radius:14px;background:#fff}
+/* ---- quick tasks: phone-first start page and guided measurement screens */
+.qov{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top,0px)}
+.qov[hidden]{display:none}
+body.qon{overflow:hidden}
+.qwrap{max-width:560px;margin:0 auto;padding:14px 14px 110px}
+#home .qwrap{padding-bottom:28px}
+.qtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:6px 0 18px}
+.qh{font-size:22px;margin:0;font-weight:700}
+.qsub{margin:3px 0 0;font-size:13px;color:var(--mute)}
+.qcards{display:grid;gap:12px}
+@media (min-width:520px){.qcards{grid-template-columns:1fr 1fr}}
+.qcard{display:flex;align-items:center;gap:14px;text-align:left;padding:18px 16px;min-height:92px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:400;width:100%}
+.qcard:active{transform:scale(.985)}
+.qcard svg{flex:none;width:46px;height:46px;color:var(--t1)}
+.qcard b{display:block;font-size:17px}
+.qcard small{display:block;color:var(--mute);font-size:13px;margin-top:3px;line-height:1.35}
+.qbtn{min-height:44px;padding:8px 14px;border-radius:10px}
+.qsm{min-height:38px;padding:4px 12px;font-size:13px}
+.qfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:20px}
+.qchk{flex-direction:row;align-items:center;gap:8px;font-size:13px}
+.qtip{font-size:13px;color:var(--mute);margin:16px 2px 0}
+.qbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.qbar .qh{flex:1;font-size:19px}
+.qicon{font-size:28px;line-height:1;width:44px;height:44px;padding:0 0 4px;border-radius:10px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.qchip{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font-weight:600}
+.qchip.warn{color:var(--t2);border-color:var(--t2)}
+.qprog{min-height:20px;margin:4px 2px 6px;font-size:13px;color:var(--mute)}
+.qhero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.qhero .big{font-size:30px;font-weight:700;line-height:1.15}
+.qhero .ok{color:var(--ok)}
+.qhero .bad{color:var(--bad)}
+.qhero p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.qopts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.qopts label{flex:1 1 140px}
+.qopts select,.qopts input{min-height:40px;width:100%}
+.qbands{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.qbands:empty{display:none}
+.qbands button{white-space:nowrap;font-size:13px;border-radius:999px;padding:6px 12px}
+.qcv{height:min(46vh,340px);background:var(--panel);border:1px solid var(--line);border-radius:12px;touch-action:pan-y;cursor:crosshair}
+.qcv.smith{height:auto;aspect-ratio:1/1;max-width:440px;margin:0 auto}
+.qcv2{margin-top:10px;height:210px}
+.qcv[hidden]{display:none}
+.qhint{font-size:12px;color:var(--mute);margin:6px 2px 8px}
+.qread{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qread div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.qread span{display:block;font-size:12px;color:var(--mute)}
+.qread strong{font-size:17px;overflow-wrap:anywhere}
+.qread strong.ok{color:var(--ok)}
+.qread strong.bad{color:var(--bad)}
+.qextra h3{font-size:14px;margin:14px 2px 4px}
+.qt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;background:var(--panel);border-radius:10px;overflow:hidden}
+.qt th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.qt td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.qt tbody tr{cursor:pointer}
+.qt tr.on td{background:var(--bg);font-weight:600}
+.qnote{font-size:12px;color:var(--mute);margin:6px 2px}
+.qact{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px max(8px,calc(50vw - 272px)) calc(8px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);z-index:21}
+.qact .qbtn{font-size:13px;padding:6px 4px;min-height:48px}
+</style>
+</head>
+<body>
+<div id="crtv" hidden></div>
+<main>
+<header>
+  <div class="brand"><button id="burger" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button>
+    <div class="menu" id="menu" hidden><button id="menuHome">Quick tasks…</button><div class="status" style="padding:2px 8px">Mode</div><div id="modeList" style="display:flex;flex-direction:column;gap:2px"></div><button id="menuCal" class="vo">Calibration…</button><button id="menuClr" class="vo">Discard calibration</button><div class="status" style="padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--line)">Colour scheme</div><div id="themeList" style="display:flex;flex-direction:column;gap:2px"></div></div>
+    <h1>NanoVNA web console</h1></div>
+  <div class="status" id="status">Source: <b>demo antenna</b></div>
+</header>
+
+<section class="bar" aria-label="Sweep settings">
+  <label class="ng">Start (MHz)<input id="start" type="number" value="300" step="1"></label>
+  <label class="ng">Stop (MHz)<input id="stop" type="number" value="600" step="1"></label>
+  <label class="vo">Points per sweep<select id="pts"><option>51</option><option>101</option><option>201</option><option selected>401</option></select></label>
+  <label class="vo">Stitched segments<select id="segs"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></label>
+  <span class="status vo" id="totPts" style="align-self:center"></span>
+  <label class="so">Input band<select id="saBand"><option value="auto" selected>Auto (switch and stitch)</option><option value="low">Low port only</option><option value="high">High port only</option></select></label>
+  <label class="so">Points<select id="saPts"><option>51</option><option>101</option><option selected>201</option><option>290</option></select></label>
+  <label class="so">Resolution bandwidth<select id="saRbw"><option value="auto" selected>Auto</option><option value="3">3 kHz</option><option value="10">10 kHz</option><option value="30">30 kHz</option><option value="100">100 kHz</option><option value="300">300 kHz</option><option value="600">600 kHz</option><option value="850">850 kHz</option></select></label>
+  <label class="so">Scale (dB/div)<select id="saScale"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>20</option></select></label>
+  <label class="so">Reference level (dBm)<input id="saRef" type="number" value="0" step="5" style="width:90px"></label>
+  <label class="vo">Trace<select id="trace"><option value="s11">S11 return loss</option><option value="s21">S21 through</option></select></label>
+  <button class="go ng" id="sweep">Sweep</button>
+  <button id="auto" class="ng" aria-pressed="false">Auto-sweep: off</button>
+  <button id="conn" class="vo">Connect NanoVNA</button><button id="saConn" class="so">Connect tinySA</button>
+  <button id="saClr" class="so" title="Back to the live trace: turns off max hold, min hold and averaging">Clear/write</button><button id="saMax" class="so" aria-pressed="false">Max hold</button><button id="saMin" class="so" aria-pressed="false">Min hold</button><button id="saAvg" class="so" aria-pressed="false">Average</button>
+  <label class="so">Average of<select id="saAvgN"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label>
+  <label class="gen">Centre frequency (MHz)<input id="sgFreq" type="number" step="any" value="100" style="width:130px"></label>
+  <label class="gen">Output level (dBm)<input id="sgLevel" type="number" step="1" value="-30" style="width:90px"></label>
+  <label class="gen">Modulation<select id="sgMod"></select></label>
+  <label class="gen" id="sgModFL">Mod. frequency (Hz)<input id="sgModF" type="number" step="10" value="1000" style="width:90px"></label>
+  <label class="gen" id="sgDepthL">AM depth (%)<select id="sgDepth"><option>10</option><option selected>100</option></select></label>
+  <label class="gen" id="sgDevL">FM deviation (kHz)<input id="sgDev" type="number" step="1" value="5" min="1" max="300" style="width:80px"></label>
+  <button id="sgSweepBtn" class="gen" aria-pressed="false" title="Sweep the output over a span instead of a steady carrier (replaces modulation)">Sweep off</button>
+  <label class="gen" id="sgSpanL">Span (MHz)<input id="sgSpan" type="number" step="any" value="1" style="width:90px"></label>
+  <label class="gen" id="sgTimeL">Sweep time (s)<input id="sgTime" type="number" step="0.1" value="5" style="width:80px"></label>
+  <label class="gen" id="sgPtsL">Sweep points<select id="sgPts"><option>25</option><option>51</option><option selected>101</option><option>201</option><option>290</option></select></label>
+  <button id="sgBtn" class="gen go" aria-pressed="false">Output off</button><button id="sgConn" class="gen">Connect tinySA</button>
+  <span class="status gen" id="sgBandTxt" style="align-self:center;font-weight:600"></span>
+  <span class="status gen" id="sgMsg" style="align-self:center" aria-live="polite"></span>
+  <button id="expBtn" class="ng">Export…</button>
+  <span class="status ng" id="range" style="align-self:center"></span>
+  <span class="status vo" id="calBadge" style="align-self:center"></span>
+</section>
+
+<div class="row" style="margin:0 0 10px;align-items:end">
+  <label class="vo">Plots<select id="nPlots"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <button id="stBtn">Store trace</button>
+  <div class="badge" id="maskBadge" role="status" hidden style="margin:0"></div>
+  <span class="status so" id="saPort" style="align-self:center;font-weight:600"></span>
+</div>
+<div id="plots"></div>
+<div id="wfHome"><div id="wfBox" class="so" style="margin-top:6px">
+  <div class="row" style="margin:0 0 8px;align-items:end">
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="wfOn" checked> Waterfall</label>
+    <div class="row" id="wfCtl" style="margin:0;align-items:end">
+      <label>New lines at<select id="wfDir"><option value="top" selected>Top</option><option value="bottom">Bottom</option></select></label>
+      <label>Time covered<select id="wfSpan"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
+      <label>Colours<select id="wfPal"><option value="heat" selected>Heat</option><option value="rainbow">Rainbow</option><option value="viridis">Viridis</option><option value="grey">Grey</option></select></label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="wfAuto" checked> Match plot range</label>
+      <label>Floor (dBm)<input id="wfMin" type="number" step="5" value="-100" style="width:80px"></label>
+      <label>Ceiling (dBm)<input id="wfMax" type="number" step="5" value="0" style="width:80px"></label>
+      <button id="wfClr">Clear</button>
+    </div>
+  </div>
+  <canvas id="wf" aria-label="Waterfall of recent sweeps"></canvas>
+</div></div>
+
+<div class="mk" style="margin:8px 0 0"><span>Active marker</span><input id="mkr" type="range" min="0" max="200" value="100" aria-label="Active marker position"></div>
+
+<details class="panel" id="markers" style="margin-top:14px">
+  <summary><h2 style="display:inline;margin:0">Markers</h2></summary>
+  <div class="row" style="margin:0 0 8px;align-items:center">
+    <div id="mkChips" role="group" aria-label="Markers" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <button id="mkAdd">Add marker</button><button id="mkDel">Remove</button>
+  </div>
+  <div class="row" style="margin:0 0 8px;align-items:end">
+    <button id="mkPeak">Peak</button><button id="mkNext">Next peak</button><button id="mkPL">Peak left</button><button id="mkPR">Peak right</button><button id="mkDelta" aria-pressed="false">Delta</button><button id="mkBw" aria-pressed="false" title="Finds the top of the peak, or the bottom of the dip, where the active marker sits, then the width at the chosen level below the peak or above the dip">Bandwidth</button><label>Bandwidth level (dB)<input id="mkBwL" type="number" value="3" min="0.1" step="0.5" style="width:90px"></label>
+    <label>Search for<select id="mkMode"><option value="auto">Auto (dips for S11)</option><option value="max">Maxima</option><option value="min">Minima</option></select></label>
+    <label>Min prominence (dB)<input id="mkProm" type="number" value="3" min="0" step="0.5" style="width:90px"></label>
+  </div>
+  <div class="row" style="margin:0 0 6px">
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="mkOn" checked> Show this marker on plots</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="mkLab" checked> Values on plots</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="mkTab" checked> Marker table</label>
+  </div>
+  <p class="status" id="mkMsg" style="margin:0 0 6px" aria-live="polite"></p>
+  <p class="status" id="mkBwMsg" style="margin:0 0 6px;font-weight:600;color:var(--ink)" aria-live="polite" hidden></p>
+  <div id="mkTable" style="overflow-x:auto"></div>
+  <div class="mkgrp so"><h3>Channel</h3>
+    <div class="row" style="margin:0;align-items:end">
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="chOn"> Show channel</label>
+      <label>Lower edge (MHz)<input id="chLo" type="number" step="any" style="width:110px"></label>
+      <label>Upper edge (MHz)<input id="chHi" type="number" step="any" style="width:110px"></label>
+      <button id="chSetLo">Lower = active marker</button><button id="chSetHi">Upper = active marker</button>
+    </div>
+    <p class="status" style="margin:6px 0 0">Marks the lower and upper edges of a channel on the magnitude plots. The centre frequency, span and (in spectrum-analyser mode) the integrated channel power appear under the marker table. Power adds up the spectrum between the edges, scaled by bin spacing over the resolution bandwidth; with RBW on Auto the bin spacing is assumed.</p>
+  </div>
+</details>
+
+<section class="panel" id="traces" style="margin-top:14px">
+  <h2>Stored traces</h2>
+  <div class="row" style="margin:0 0 8px;align-items:center">
+    <button id="stStore">Store trace</button>
+    <button id="tsLoad" class="vo">Load Touchstone…</button><input type="file" id="tsFile" multiple hidden>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="stAll" checked> Show stored traces</label>
+    <span class="status" id="stMsg" aria-live="polite"></span>
+  </div>
+  <div id="stList"></div>
+  <div id="stCmp" style="overflow-x:auto"></div>
+</section>
+
+<section class="read" aria-live="polite">
+  <div><span>Frequency</span><strong id="rF">–</strong></div>
+  <div><span>Return loss</span><strong id="rRL">–</strong></div>
+  <div><span>VSWR</span><strong id="rSWR">–</strong></div>
+  <div><span>Impedance</span><strong id="rZ">–</strong></div>
+  <div><span>Best match</span><strong id="rBest">–</strong></div>
+</section>
+
+<section class="panel" id="analysis" style="margin-top:14px">
+  <h2>Analysis</h2>
+  <div class="tabs" role="tablist"><button role="tab" id="tabMask" aria-selected="true" aria-controls="paneMask">Masks</button><button role="tab" id="tabTdr" aria-selected="false" aria-controls="paneTdr">TDR</button></div>
+  <div id="paneMask" role="tabpanel" aria-labelledby="tabMask">
+    <p class="status" id="maskInfo" style="margin:0"></p>
+    <div class="mkgrp"><h3>From the current trace</h3>
+      <div class="row" style="align-items:end"><label>Tolerance ± (dB)<input id="mkTol" type="number" value="3" min="0.1" step="0.5"></label><button id="mkTrace">Use current trace as mask</button></div></div>
+    <div class="mkgrp"><h3>Template (S21)</h3>
+      <div class="row"><label>Type<select id="tplSel"></select></label></div>
+      <div class="row" id="tplFields"></div>
+      <div class="row"><button id="tplApply">Apply template</button></div></div>
+    <div class="mkgrp"><h3>Draw on the plot</h3>
+      <p class="status" id="drHint" style="margin:0"></p>
+      <div class="row"><button id="drUp">Upper limit</button><button id="drLo">Lower limit</button><button id="drUndo">Undo point</button><button id="drDone" class="go">Done</button><button id="drCancel">Cancel</button></div></div>
+    <div class="row"><button id="maskClr">Clear mask</button></div>
+  </div>
+  <div id="paneTdr" role="tabpanel" aria-labelledby="tabTdr" hidden>
+    <p class="status" style="margin:0">Time-domain reflectometry from the S11 sweep: finds where reflections occur along a cable. Calibrate at the cable's near-end connector, leave the far end open or shorted, and sweep as wide as you can, since resolution improves with span (stitched segments help). Click the plot to place the marker.</p>
+    <div class="row" style="align-items:end">
+      <label>Cable type<select id="cabSel"></select></label>
+      <label>Velocity factor<input id="vf" type="number" min="0.3" max="1" step="0.01" value="0.66"></label>
+      <label>Plot range (m)<input id="tdrMax" type="number" min="0" step="any" placeholder="auto"></label>
+      <button id="tdrAuto">Auto peak</button>
+    </div>
+    <canvas id="tdrCv" tabindex="0" aria-label="Time domain reflection plot; click to place marker" style="height:240px;cursor:crosshair"></canvas>
+    <div class="read" id="tdrOut"></div>
+  </div>
+</section>
+</main>
+
+<section id="home" class="qov" hidden aria-label="Quick tasks">
+ <div class="qwrap">
+  <div class="qtop"><div><h1 class="qh">NanoVNA quick tasks</h1><p class="qsub" id="hStat"></p></div><button id="hConn" class="qbtn go">Connect</button></div>
+  <div class="qcards">
+   <button class="qcard" data-task="vswr"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V16M12 6l12 10 12-10M16 44h16"/><path d="M8 22a18 18 0 0 1 0-12M40 22a18 18 0 0 0 0-12" opacity=".6"/></svg><span><b>Antenna VSWR</b><small>Where your antenna is better than 2:1</small></span></button>
+   <button class="qcard" data-task="match"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M5 24h38"/><circle cx="32" cy="24" r="11" opacity=".6"/><circle cx="30" cy="20" r="3" fill="currentColor"/></svg><span><b>Antenna match</b><small>Impedance, resonance and a matching network</small></span></button>
+   <button class="qcard" data-task="dtf"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h14l3-5 3 10 3-5h17"/><rect x="2" y="19" width="6" height="10" rx="1.5"/><path d="M40 16v16" opacity=".6"/></svg><span><b>Cable fault finder</b><small>Cable length and the distance to joints or damage</small></span></button>
+   <button class="qcard" data-task="bw"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 40c8 0 9-26 14-26h12c5 0 6 26 14 26"/><path d="M14 20h20" stroke-dasharray="3 3" opacity=".6"/></svg><span><b>Bandwidth</b><small>Filter and amplifier edges, centre, gain or loss</small></span></button>
+  </div>
+  <div class="qfoot"><button id="hFull" class="qbtn">Full console</button><label class="qchk"><input type="checkbox" id="hStart" checked> Show this page at start</label></div>
+  <p class="qtip">Everything is also in the full console, with masks, stored traces, markers, export and manual calibration.</p>
+ </div>
+</section>
+
+<section id="quick" class="qov" hidden aria-label="Quick measurement">
+ <div class="qwrap">
+  <div class="qbar"><button id="qBack" class="qicon" aria-label="Back to quick tasks">‹</button><h1 class="qh" id="qTitle"></h1><button id="qFull" class="qbtn qsm">Console</button></div>
+  <div class="qchips"><span class="qchip" id="qDev"></span><button class="qchip" id="qCalChip"></button></div>
+  <p class="qprog" id="qProg" aria-live="polite"></p>
+  <div class="qhero" id="qHero" aria-live="polite"></div>
+  <div class="qopts" id="qOpts"></div>
+  <div class="qbands" id="qBands" role="group" aria-label="Bands found"></div>
+  <canvas id="qCv" class="qcv" tabindex="0"></canvas>
+  <canvas id="qCv2" class="qcv qcv2" tabindex="0" hidden></canvas>
+  <p class="qhint" id="qHint"></p>
+  <div class="qread" id="qRead"></div>
+  <div class="qextra" id="qExtra"></div>
+ </div>
+ <div class="qact"><button id="qAgain" class="qbtn go">Measure again</button><button id="qLive" class="qbtn" aria-pressed="false">Live: off</button><button id="qRescan" class="qbtn">Rescan</button><button id="qCal" class="qbtn">Calibrate</button></div>
+</section>
+
+<dialog id="tsDlg" aria-labelledby="tsH">
+  <h2 id="tsH">Choose parameters</h2>
+  <p class="status" id="tsDlgTxt"></p>
+  <label>Reflection (shown as S11)<select id="tsRef"></select></label>
+  <label style="margin-top:8px">Transmission (shown as S21)<select id="tsTr"></select></label>
+  <div class="row"><button class="go" id="tsOk">Load</button><button id="tsSkip">Skip</button></div>
+</dialog>
+
+<dialog id="exportDlg" aria-labelledby="expH">
+  <h2 id="expH">Export</h2>
+  <label>Format<select id="expFmt"><option value="png">PNG image of the visible plots and markers</option><option value="csv">CSV of the data points</option><option value="ts">Touchstone file (opens in other VNA software)</option></select></label>
+  <div id="expTsRow" hidden style="margin-top:8px"><label>Touchstone type<select id="expTs"><option value="s2p">.s2p · S11 and S21 (S12 and S22 were not measured and are written as zero)</option><option value="s1p">.s1p · S11 only</option></select></label></div>
+  <label style="margin-top:8px">File name<span style="display:flex;gap:6px;align-items:center"><input type="text" id="expName" aria-label="File name"><span class="status" id="expExt">.png</span></span></label>
+  <div class="row" style="align-items:center"><span class="status" id="expDir"></span><button id="expDirBtn">Choose folder…</button><button id="expDirClr">Use Downloads</button></div>
+  <div class="row"><button class="go" id="expGo">Export</button><button id="expTxt" hidden>Save as .txt</button><button id="expClose" style="margin-left:auto">Close</button></div>
+  <p class="status" id="expMsg" aria-live="polite"></p>
+</dialog>
+
+<dialog id="defDlg" aria-labelledby="defH">
+  <h2 id="defH">No default calibration</h2>
+  <p class="status" id="defTxt"></p>
+  <div class="row"><button class="go" id="defYes">Create default calibration</button><button id="defNo">Not now</button></div>
+</dialog>
+
+<dialog id="portDlg" aria-labelledby="portH">
+  <h2 id="portH">Which NanoVNA?</h2>
+  <p class="status">More than one serial device is connected. Choose the one to use.</p>
+  <div class="row" id="portList"></div>
+  <div class="row"><button id="portCancel">Use demo instead</button></div>
+</dialog>
+
+<dialog id="calDlg" aria-labelledby="calH">
+  <h2 id="calH">Calibration</h2>
+  <p class="status" id="defBanner" hidden style="color:var(--t2);font-weight:600"></p>
+  <p class="status" id="calCur"></p>
+  <label>Name<input type="text" id="calName" placeholder="e.g. Bench setup, 2 m RG316, 300–600 MHz"></label>
+  <label style="margin-top:8px">Measurement setup description (saved in the file)<textarea id="calDesc" rows="4" placeholder="Cables, adapters, connector types, cal kit used, where the reference plane is, temperature, anything needed to reuse this later…"></textarea></label>
+  <p class="status">Uses the Start, Stop and Points set in the main window. Fit each standard at the reference plane, then press Measure (the first sweep is discarded and the next three averaged). On text-shell models, on-device calibration is switched off while measuring.</p>
+  <div id="stdRows"></div>
+  <div class="row"><button class="go" id="calGo" disabled>Compute calibration</button><button id="calSave">Save to file…</button><button id="calDef">Set as default</button><button id="calLoad">Load from file…</button><button id="calClr">Discard</button><button id="calClose" style="margin-left:auto">Close</button></div>
+  <input type="file" id="calFile" accept=".json,application/json" hidden>
+  <p class="status" id="calMsg" aria-live="polite"></p>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+let sw=null, live=null, timer=null;
+const css=n=>getComputedStyle(document.getElementById('crtv')||document.documentElement).getPropertyValue(n).trim();   // plot colours come from #crtv so a theme can style plots separately from the panels
+
+// ---- demo device: a resonant antenna (series RLC) + a bandpass-like through path
+function demo(f0,f1,n){
+  if(qDemo==='cable')return demoCable(f0,f1,n);
+  const out={f:[],g:[],s21:[]};
+  for(let i=0;i<n;i++){
+    const f=f0+(f1-f0)*i/(n-1), fr=450e6;
+    const X=180*(f/fr-fr/f), R=42+Math.random()*0.6;
+    const nr=R-50, dr=R+50, ni=X, di=X, d=dr*dr+di*di;
+    const re=(nr*dr+ni*di)/d, im=(ni*dr-nr*di)/d;
+    const bp=-6-30*Math.pow(Math.abs(f-fr)/60e6,1.6)+(Math.random()-.5)*.4;
+    out.f.push(f);out.g.push([re,im]);out.s21.push(Math.max(bp,-70));
+  }
+  return out;
+}
+const db=(re,im)=>20*Math.log10(Math.max(Math.hypot(re,im),1e-6));
+
+function readout(i){
+  const g=sw.g[i], m=Math.hypot(g[0],g[1]);
+  const re=g[0],im=g[1], d=(1-re)**2+im**2;
+  const zr=50*((1-re*re-im*im)/d), zx=50*(2*im/d);
+  $('rF').textContent=(sw.f[i]/1e6).toFixed(2)+' MHz';
+  $('rRL').textContent=(-db(re,im)).toFixed(1)+' dB';
+  $('rSWR').textContent=m<0.999?((1+m)/(1-m)).toFixed(2):'∞';
+  $('rZ').textContent=zr.toFixed(1)+(zx<0?' – j':' + j')+Math.abs(zx).toFixed(1)+' Ω';
+  let b=0;sw.g.forEach((p,k)=>{if(Math.hypot(...p)<Math.hypot(...sw.g[b]))b=k});
+  $('rBest').textContent=(sw.f[b]/1e6).toFixed(1)+' MHz';
+}
+
+function setup(c){
+  const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x._occ=[];
+  return {x,w:r.width,h:r.height};
+}
+
+function drawMag(cv){
+  if(!sw)return;
+  const {x,w,h}=setup(cv), tr=$('trace').value;
+  let hi=0;
+  if(tr==='s21'){const ms=mask&&mask.trace==='s21'?mask.segs.flatMap(s=>s.pts.map(p=>p[1])):[];hi=Math.max(0,Math.ceil(Math.max(...sw.s21,...ms,...visStored().flatMap(s=>s.s21))/10)*10)}
+  let lo=tr==='s11'?-40:-70,stp=10;const L=44,R=10,B=24,T=saMode?24:8;   // spectrum mode leaves a strip above the plot for the port ranges
+  if(saMode){stp=+$('saScale').value||10;hi=+$('saRef').value||0;lo=hi-10*stp}   // spectrum: reference level at the top, ten divisions
+  const px=i=>L+(w-L-R)*i/(sw.f.length-1), py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--grid');x.lineWidth=1;
+  for(let v=hi;v>=lo-1e-6;v-=stp){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.textAlign='right';x.fillText(v,L-6,y+4)}
+  x.textAlign='center';
+  [0,.5,1].forEach(t=>{const i=Math.round(t*(sw.f.length-1));x.fillText((sw.f[i]/1e6).toFixed(0)+' MHz',L+(w-L-R)*t,h-6)});
+  const vals=sw.f.map((_,i)=>tr==='s11'?db(...sw.g[i]):sw.s21[i]);
+  if(saMode)drawPorts(x,L,R,w,T,h,B);
+  geom=cv._geom={L,R,T,B,w,h,lo,hi};
+  if(mask&&mask.trace===tr)mask.segs.forEach(s=>drawSeg(x,s,true,css('--bad'),false));
+  if(draw)draw.segs.concat([{type:draw.type,pts:srt(draw.tap)}]).forEach(s=>drawSeg(x,s,false,css('--mk'),true));
+  if(saMode)drawHolds(x,px,py,L,R,T,B,w,h);
+  drawStored(x,'mag',L,R,T,B,w,h,py);
+  x.strokeStyle=saMode&&(saTrMode==='max'||saTrMode==='min')?HOLD[saTrMode]:css(tr==='s11'?'--t1':'--t2');x.lineWidth=2;x.beginPath();
+  vals.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke();
+  const ck=check();cv.style.boxShadow=ck&&ck.bad.length?'0 0 0 2px '+css('--bad'):'';
+  if(ck){x.fillStyle=css('--bad');ck.bad.forEach(i=>{const q=fxy(sw.f[i],vals[i]);x.beginPath();x.arc(q[0],q[1],3.5,0,7);x.fill()})}
+  if($('chOn').checked)drawChannel(x,L,R,T,B,w,h);
+  drawBw3(x,L,R,T,B,w,h,py);
+  if(bandOn){
+    const bd=band(),fx=f=>L+(w-L-R)*(f-sw.f[0])/(sw.f[sw.f.length-1]-sw.f[0]);
+    x.save();x.strokeStyle=css('--mute');x.fillStyle=css('--mute');x.globalAlpha=.65;x.lineWidth=1;x.setLineDash([1,4]);x.lineCap='round';
+    [[bd.lo,'right'],[bd.hi,'left']].forEach(([f,al])=>{if(f==null)return;const X=fx(f);
+      x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();
+      placeText(x,(f/1e6).toFixed(2),X,T+14,{l:L,t:T,r:w-R,b:h-B},4,al==='right'?'r':'l')});
+    x.restore();
+  }
+  drawMarks(x,px,py,vals,saMode?' dBm':' dB',T,B,h,w,1);
+}
+
+function drawSmith(cv){
+  if(!sw)return;
+  const {x,w,h}=setup(cv), R=Math.min(w,h)/2-8, cx=w/2, cy=h/2;
+  x.clearRect(0,0,w,h);x.strokeStyle=css('--grid');x.lineWidth=1;
+  x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+  x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.stroke();
+  [.2,.5,1,2,5].forEach(r=>{x.beginPath();x.arc(cx+R*r/(1+r),cy,R/(1+r),0,7);x.stroke();
+    [1,-1].forEach(s=>{x.beginPath();x.arc(cx+R,cy-s*R/r,R/r,0,7);x.stroke()})});
+  x.restore();
+  drawStoredSmith(x,cx,cy,R);x.strokeStyle=css('--t2');x.lineWidth=2;x.beginPath();
+  sw.g.forEach((g,i)=>{const X=cx+g[0]*R,Y=cy-g[1]*R;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+  drawMarksSmith(x,cx,cy,R);
+}
+
+function render(){
+  if(!sw)return;
+  if(sgMode){drawSG();return}
+  const m=$('mkr'),N=sw.f.length;m.max=N-1;
+  if(mkN&&mkN!==N){const sc=i=>Math.round(i*(N-1)/(mkN-1));mks.forEach(k=>{k.idx=sc(k.idx);if(k.ref!==null)k.ref=sc(k.ref)})}
+  mkN=N;mks.forEach(k=>{k.idx=Math.min(k.idx,N-1);if(k.ref!==null)k.ref=Math.min(k.ref,N-1)});
+  m.value=mks[act].idx;mkUI();stCmp();
+  drawPlots();readout(+m.value);showMask();drawTdr();drawWf();saInfo();
+  if(qTask)qRender();
+}
+
+// ---- software calibration: 1-port open/short/load (S11) + optional through normalisation (S21)
+const C={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],
+  div:(a,b)=>{const d=b[0]*b[0]+b[1]*b[1]||1e-30;return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]}};
+let raw=null,cal=null,std={},seq=0;
+const say=t=>{$('calMsg').textContent=t};
+const sameGrid=(a,b)=>a.length===b.length&&Math.abs(a[0]-b[0])<1&&Math.abs(a[a.length-1]-b[b.length-1])<1;
+function ingest(r){if(!r.t)r.t=r.s21.map(d=>[10**(d/20),0]);r.seq=++seq;raw=r;apply();render()}
+function terms(f){ // interpolate error terms to frequency f
+  const F=cal.f;let k=0;while(k<F.length-2&&F[k+1]<f)k++;
+  const u=(f-F[k])/((F[k+1]-F[k])||1),L=a=>[a[k][0]+(a[k+1][0]-a[k][0])*u,a[k][1]+(a[k+1][1]-a[k][1])*u];
+  return {D:L(cal.D),S:L(cal.S),R:L(cal.R),T:cal.T?L(cal.T):null};
+}
+function apply(){
+  if(!raw)return;
+  let g=raw.g,t=raw.t,state='Uncalibrated';
+  if(cal){
+    const F=cal.f;
+    const tol=Math.max(1e3,(F[F.length-1]-F[0])/(F.length-1)/2);   // firmware rounds frequencies, so allow up to half a calibration step
+    if(raw.f.every(f=>f>=F[0]-tol&&f<=F[F.length-1]+tol)){
+      const tm=raw.f.map(terms);
+      g=g.map((m,i)=>{const x=C.sub(m,tm[i].D);return C.div(x,C.add(tm[i].R,C.mul(tm[i].S,x)))});
+      if(cal.T)t=t.map((v,i)=>C.div(v,tm[i].T));
+      state='Calibrated: '+(cal.name||'unnamed');
+    }else state='Sweep outside calibrated range: showing uncalibrated data';
+  }
+  $('calBadge').textContent=state;$('calBadge').style.color=state.startsWith('Sweep outside')?'var(--bad)':'';$('calBadge').style.fontWeight=state.startsWith('Sweep outside')?'700':'';
+  sw={f:raw.f,g,t,s21:t.map(v=>db(...v))};
+}
+async function saveFile(name,text){
+  try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:name,data:text});return}}
+  catch(e){if(e&&e.code==='declined')return}
+  const a=document.createElement('a');a.href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(text);a.download=name;a.click();
+}
+const STD=[['open','Open','Fit the open standard'],['short','Short','Fit the short standard'],['load','Load','Fit the 50 Ω load'],['thru','Through (optional)','Join CH0 and CH1 directly; enables S21 normalisation']];
+function calUI(){
+  $('stdRows').innerHTML=STD.map(([k,n,h])=>`<div class="std"><div>${n}<small>${h}</small></div><span class="status">${std[k]?'✓ measured':''}</span><button data-k="${k}">Measure</button></div>`).join('');
+  $('stdRows').querySelectorAll('button').forEach(b=>b.onclick=()=>measure(b.dataset.k,b));
+  $('calGo').disabled=!(std.open&&std.short&&std.load);
+  $('calCur').textContent=cal?`Active: ${cal.name||'unnamed'} · ${cal.created.slice(0,16).replace('T',' ')} · ${fmtF(cal.f[0])} to ${fmtF(cal.f[cal.f.length-1])}, ${cal.f.length} points${cal.T?' · with through':''}`:'No calibration active.';
+}
+async function measure(k,btn){
+  if(!live){say('Connect a NanoVNA first: calibration needs real measurements.');return}
+  setAuto(false);if(defMode)fullRange();btn.disabled=true;
+  try{
+    while(busy)await wait(50);
+    live.measuring=true;
+    if(live.mode==='text'&&!live.calOff){await shell('cal off');live.calOff=true}
+    const N=3;let acc=null;
+    for(let j=-1;j<N;j++){
+      say(j<0?'Measuring '+k+': settling sweep…':'Measuring '+k+': sweep '+(j+1)+' of '+N+'…');
+      const s0=seq;await runSweep();if(seq===s0)throw new Error('no data received');
+      if(j<0)continue;
+      if(!acc)acc={f:raw.f.slice(),g:raw.g.map(()=>[0,0]),t:raw.t.map(()=>[0,0])};
+      if(raw.f.length!==acc.f.length)throw new Error('sweep changed during measurement');
+      raw.g.forEach((p,i)=>{acc.g[i]=C.add(acc.g[i],p);acc.t[i]=C.add(acc.t[i],raw.t[i])});
+    }
+    acc.g=acc.g.map(p=>[p[0]/N,p[1]/N]);acc.t=acc.t.map(p=>[p[0]/N,p[1]/N]);
+    let note='';if(std.f&&!sameGrid(std.f,acc.f)){std={};note=' (sweep settings changed, so earlier standards were discarded)'}
+    std.f=acc.f;std[k]={g:acc.g,t:acc.t};say(k+' measured'+note+'.');
+  }catch(e){say('Measurement failed: '+e.message)}
+  if(live)live.measuring=false;
+  btn.disabled=false;calUI();
+}
+$('calGo').onclick=()=>{
+  const s=std,n=s.f.length,D=[],S=[],R=[];
+  for(let i=0;i<n;i++){const d=s.load.g[i],o=C.sub(s.open.g[i],d),h=C.sub(s.short.g[i],d),den=C.sub(o,h);
+    D.push(d);S.push(C.div(C.add(o,h),den));R.push(C.div(C.mul([-2,0],C.mul(o,h)),den))}
+  cal={version:1,created:new Date().toISOString(),name:$('calName').value.trim(),description:$('calDesc').value.trim(),
+    device:$('status').textContent,deviceKey:live?devKey(lim):null,isDefault:defMode,sweep:{startHz:s.f[0],stopHz:s.f[n-1],points:n},f:s.f,D,S,R,T:s.thru?s.thru.t:null};
+  apply();render();calUI();
+  if(defMode&&live){defMode=false;updDef();if(saveDefault(cal))say('Default calibration for '+devKey(lim)+' computed, applied and stored on this computer. It loads automatically whenever this model connects.')}
+  else say('Calibration computed and applied to live data. Add a description and save it to keep it, or use Set as default.');
+};
+$('calSave').onclick=async()=>{
+  if(!cal){say('Compute a calibration first.');return}
+  cal.name=$('calName').value.trim();cal.description=$('calDesc').value.trim();
+  if(!cal.description){say('Describe the measurement setup before saving.');return}
+  const nm=(cal.name||'calibration').replace(/[^\w.-]+/g,'_');
+  await saveFile('nanovna-cal-'+nm+'-'+cal.created.slice(0,10)+'.json',JSON.stringify(cal,(k,v)=>typeof v==='number'?+v.toPrecision(10):v));
+  apply();calUI();say('Save requested.');
+};
+$('calLoad').onclick=()=>$('calFile').click();
+$('calFile').onchange=async e=>{
+  const fl=e.target.files[0];if(!fl)return;
+  try{
+    const c=JSON.parse(await fl.text());
+    if(!(c.f&&c.D&&c.S&&c.R&&c.f.length>1&&c.D.length===c.f.length))throw new Error('not a calibration file from this console');
+    cal=c;$('calName').value=c.name||'';$('calDesc').value=c.description||'';
+    $('start').value=+(c.f[0]/1e6).toFixed(6);$('stop').value=+(c.f[c.f.length-1]/1e6).toFixed(6);clampRange();
+    const cut=Math.abs(+$('start').value*1e6-c.f[0])>1||Math.abs(+$('stop').value*1e6-c.f[c.f.length-1])>1;
+    apply();render();calUI();runSweep();
+    say('Loaded. Sweep start and stop set to '+fmtF(c.f[0])+' and '+fmtF(c.f[c.f.length-1])+' to match the calibration'+(cut?', but this device cannot cover all of that range.':'.'));
+  }catch(err){say('Could not load: '+err.message)}
+  e.target.value='';
+};
+function discard(){cal=null;std={};apply();render();calUI();say('Calibration discarded.')}
+$('calClr').onclick=discard;$('menuClr').onclick=discard;
+$('calClose').onclick=()=>$('calDlg').close();
+function toggleMenu(o){$('menu').hidden=!(o===undefined?$('menu').hidden:o);$('burger').setAttribute('aria-expanded',!$('menu').hidden)}
+$('burger').onclick=e=>{e.stopPropagation();toggleMenu()};
+document.addEventListener('click',()=>toggleMenu(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
+$('menuCal').onclick=()=>{calUI();$('calDlg').showModal()};
+
+// ---- analysis: 3 dB band of the displayed trace
+let bandOn=false;
+function band(){
+  if(!sw)return null;
+  const s11=$('trace').value==='s11';
+  const y=sw.f.map((_,i)=>s11?-Math.hypot(...sw.g[i]):sw.s21[i]);   // higher is better; S11 uses -|gamma|
+  let p=0;y.forEach((v,i)=>{if(v>y[p])p=i});
+  const lvl=s11?-1/3:y[p]-3, f0=sw.f[p];                              // VSWR 2 is |gamma| = 1/3
+  if(y[p]<lvl)return {s11,none:true,f0,peak:y[p]};
+  const cross=(i,j)=>sw.f[i]+(sw.f[j]-sw.f[i])*((y[i]-lvl)/((y[i]-y[j])||1));
+  let a=p,b=p;while(a>0&&y[a]>=lvl)a--;while(b<y.length-1&&y[b]>=lvl)b++;
+  return {s11,lo:y[a]>=lvl?null:cross(a+1,a),hi:y[b]>=lvl?null:cross(b-1,b),f0,peak:y[p]};
+}
+function showBand(){
+  const o=$('bwOut');if(!bandOn){o.innerHTML='';return}
+  const b=band(),M=f=>f==null?'beyond sweep':(f/1e6).toFixed(3)+' MHz',card=(l,v)=>`<div><span>${l}</span><strong>${v}</strong></div>`;
+  const at=(b.f0/1e6).toFixed(2)+' MHz';
+  if(b.s11){
+    const m=-b.peak,v=m<1?(1+m)/(1-m):Infinity,vs=isFinite(v)?v.toFixed(2):'∞';
+    if(b.none){o.innerHTML=card('VSWR below 2','not reached')+card('Best VSWR',vs+' @ '+at);return}
+    let h=card('Best VSWR',vs+' @ '+at)+card('Lower edge',M(b.lo))+card('Upper edge',M(b.hi));
+    if(b.lo!=null&&b.hi!=null){const bw=b.hi-b.lo,c=(b.hi+b.lo)/2;h+=card('Bandwidth (VSWR<2)',(bw/1e6).toFixed(3)+' MHz')+card('Centre / fractional',(c/1e6).toFixed(2)+' MHz / '+(bw/c*100).toFixed(1)+' %')}
+    o.innerHTML=h;return;
+  }
+  let h=card(saMode?'Peak':'S21 peak',b.peak.toFixed(1)+(saMode?' dBm':' dB')+' @ '+at)+card('Lower edge',M(b.lo))+card('Upper edge',M(b.hi));
+  if(b.lo!=null&&b.hi!=null){const bw=b.hi-b.lo,c=(b.hi+b.lo)/2;h+=card('3 dB bandwidth',(bw/1e6).toFixed(3)+' MHz')+card('Centre / Q',(c/1e6).toFixed(2)+' MHz / '+(c/bw).toFixed(1))}
+  o.innerHTML=h;
+}
+// ---- tabs + masks (a mask = limit segments the displayed trace must stay under ('max') or over ('min'))
+let tdrOn=false;
+function setTab(t){
+  tdrOn=t==='tdr';
+  [['Mask','mask'],['Tdr','tdr']].forEach(([n,k])=>{$('tab'+n).setAttribute('aria-selected',t===k);$('pane'+n).hidden=t!==k});
+  if(t!=='mask'&&draw){draw=null;drawMsg()}
+  render();
+}
+$('tabMask').onclick=()=>setTab('mask');$('tabTdr').onclick=()=>setTab('tdr');
+
+let mask=null,draw=null,geom=null;
+const trKey=()=>$('trace').value, trVal=i=>trKey()==='s11'?db(...sw.g[i]):sw.s21[i];
+const srt=a=>a.slice().sort((p,q)=>p[0]-q[0]);
+const fxy=(f,v)=>[geom.L+(geom.w-geom.L-geom.R)*(f-sw.f[0])/(sw.f[sw.f.length-1]-sw.f[0]),geom.T+(geom.h-geom.T-geom.B)*(geom.hi-v)/(geom.hi-geom.lo)];
+function drawSeg(x,s,fill,color,dots){
+  const g=geom,P=s.pts.map(p=>fxy(p[0],p[1])),edge=s.type==='max'?g.T:g.h-g.B;
+  if(!P.length)return;
+  x.save();x.beginPath();x.rect(g.L,g.T,g.w-g.L-g.R,g.h-g.T-g.B);x.clip();
+  if(fill&&P.length>1){x.globalAlpha=.13;x.fillStyle=color;x.beginPath();x.moveTo(P[0][0],edge);P.forEach(q=>x.lineTo(q[0],q[1]));x.lineTo(P[P.length-1][0],edge);x.closePath();x.fill();x.globalAlpha=1}
+  x.strokeStyle=color;x.lineWidth=1.75;x.setLineDash([]);x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();
+  if(dots){x.fillStyle=color;P.forEach(q=>{x.beginPath();x.arc(q[0],q[1],3.5,0,7);x.fill()})}
+  x.restore();
+}
+function check(){
+  if(!mask||!sw||mask.trace!==trKey())return null;
+  const bad=[];let worst={m:Infinity,f:0},n=0;
+  sw.f.forEach((f,i)=>{
+    const v=trVal(i);let m=Infinity;
+    mask.segs.forEach(s=>{const p=s.pts;
+      for(let k=0;k<p.length-1;k++){const a=p[k],b=p[k+1];
+        if(f>=a[0]&&f<=b[0]&&b[0]>a[0]){const L=a[1]+(b[1]-a[1])*(f-a[0])/(b[0]-a[0]);m=Math.min(m,s.type==='max'?L-v:v-L);break}}});
+    if(m===Infinity)return;
+    n++;if(m<worst.m)worst={m,f};if(m<0)bad.push(i);
+  });
+  return {bad,n,worst,pass:n>0&&!bad.length};
+}
+function showMask(){
+  const b=$('maskBadge'),inf=$('maskInfo'),ck=check();
+  if(!mask){b.hidden=true;inf.textContent='No mask set. Create one below; the plot will flag every part of the trace that breaks it.';return}
+  let t,c='badge';
+  if(!ck)t='Mask is for '+mask.trace.toUpperCase()+' · switch trace to check it';
+  else if(!ck.n)t='Mask does not cover this sweep';
+  else if(ck.pass){t='PASS · worst margin '+ck.worst.m.toFixed(1)+' dB @ '+(ck.worst.f/1e6).toFixed(2)+' MHz';c+=' ok'}
+  else{t='FAIL · '+ck.bad.length+' of '+ck.n+' points outside mask · worst '+ck.worst.m.toFixed(1)+' dB @ '+(ck.worst.f/1e6).toFixed(2)+' MHz';c+=' bad'}
+  b.hidden=false;b.className=c;b.textContent=t;inf.textContent='Mask: '+mask.name+' ('+mask.trace.toUpperCase()+'). '+t;
+}
+function setMask(m){
+  m.segs=m.segs.map(s=>({type:s.type,pts:srt(s.pts)})).filter(s=>s.pts.length>1);
+  if(!m.segs.length)return;
+  mask=m;$('trace').value=m.trace;render();
+}
+$('mkTrace').onclick=()=>{
+  if(!sw)return;const tol=Math.abs(+$('mkTol').value)||3,up=[],lo=[];
+  sw.f.forEach((f,i)=>{const v=trVal(i);up.push([f,v+tol]);lo.push([f,v-tol])});
+  setMask({name:'Captured trace ±'+tol+' dB',trace:trKey(),segs:[{type:'max',pts:up},{type:'min',pts:lo}]});
+};
+const TPL={
+ lowpass:{n:'Low-pass',f:[['f1','Lowpass limit (MHz)',.25],['a','Rejection (dB)',30],['w','Rolloff (MHz)',.2],['il','Max passband loss (dB)',3]],
+  b:(v,a,z)=>[{type:'min',pts:[[a,-v.il],[v.f1,-v.il]]},{type:'max',pts:[[v.f1+Math.max(v.w,0),-v.a],[z,-v.a]]}]},
+ highpass:{n:'High-pass',f:[['f1','Highpass limit (MHz)',.55],['a','Rejection (dB)',30],['w','Rolloff (MHz)',.2],['il','Max passband loss (dB)',3]],
+  b:(v,a,z)=>[{type:'min',pts:[[v.f1,-v.il],[z,-v.il]]},{type:'max',pts:[[a,-v.a],[v.f1-Math.max(v.w,0),-v.a]]}]},
+ bandpass:{n:'Band-pass',f:[['f1','Bandpass lower limit (MHz)',.4],['f2','Bandpass upper limit (MHz)',.6],['a','Rejection (dB)',30],['w','Rolloff (MHz)',.1],['il','Max passband loss (dB)',3]],
+  b:(v,a,z)=>{ // passband must stay above -loss; rejection must be met within the rolloff range outside the passband
+    const lo=Math.min(v.f1,v.f2),hi=Math.max(v.f1,v.f2),w=Math.max(v.w,0);
+    return [{type:'min',pts:[[lo,-v.il],[hi,-v.il]]},{type:'max',pts:[[a,-v.a],[lo-w,-v.a]]},{type:'max',pts:[[hi+w,-v.a],[z,-v.a]]}];
+  }},
+ notch:{n:'Notch',f:[['f1','Notch lower limit (MHz)',.45],['f2','Notch upper limit (MHz)',.55],['a','Rejection (dB)',20],['w','Rolloff (MHz)',.1],['il','Max passband loss (dB)',3]],
+  b:(v,a,z)=>{ // rejection must be met across the notch; the passband resumes one rolloff beyond each notch edge
+    const lo=Math.min(v.f1,v.f2),hi=Math.max(v.f1,v.f2),w=Math.max(v.w,0);
+    return [{type:'max',pts:[[lo,-v.a],[hi,-v.a]]},{type:'min',pts:[[a,-v.il],[lo-w,-v.il]]},{type:'min',pts:[[hi+w,-v.il],[z,-v.il]]}];
+  }},
+ amp:{n:'Amplifier',f:[['f1','Amplifier lower limit (MHz)',.2],['f2','Amplifier upper limit (MHz)',.8],['g','Gain (dB)',10],['t','Gain tolerance ± (dB)',1.5]],
+  b:v=>[{type:'max',pts:[[v.f1,v.g+v.t],[v.f2,v.g+v.t]]},{type:'min',pts:[[v.f1,v.g-v.t],[v.f2,v.g-v.t]]}]}
+};
+function renderTpl(){
+  const T=TPL[$('tplSel').value],a=sw?sw.f[0]:+$('start').value*1e6,z=sw?sw.f[sw.f.length-1]:+$('stop').value*1e6;
+  $('tplFields').innerHTML=T.f.map(([k,l,d])=>`<label>${l}<input type="number" step="any" data-k="${k}" value="${k[0]==='f'?+((a+d*(z-a))/1e6).toFixed(2):k[0]==='w'?+(d*(z-a)/1e6).toFixed(2):d}"></label>`).join('');
+}
+$('tplSel').innerHTML=Object.keys(TPL).map(k=>`<option value="${k}">${TPL[k].n}</option>`).join('');
+$('tplSel').onchange=renderTpl;renderTpl();
+$('tplApply').onclick=()=>{
+  if(!sw)return;const T=TPL[$('tplSel').value],v={};
+  $('tplFields').querySelectorAll('input').forEach(i=>{v[i.dataset.k]=+i.value*(/^[fw]/.test(i.dataset.k)?1e6:1)});
+  setMask({name:T.n+' template',trace:'s21',segs:T.b(v,sw.f[0],sw.f[sw.f.length-1])});
+};
+function drawMsg(){
+  $('drHint').textContent=draw?`Drawing ${draw.type==='max'?'upper':'lower'} limit: ${draw.tap.length} point(s) in this segment, ${draw.segs.length} finished. Tap the plot to add points.`:'Choose a limit type, then tap points on the plot; straight lines join them in frequency order.';
+}
+function commitSeg(){if(draw.tap.length>1)draw.segs.push({type:draw.type,pts:srt(draw.tap)});draw.tap=[]}
+function startDraw(type){
+  if(!sw)return;
+  if(!plotSel.slice(0,nPlots).includes('mag')){$('drHint').textContent='Show a magnitude plot first, then draw on it.';return}
+  if(draw)commitSeg();else draw={type,tap:[],segs:[],trace:trKey()};
+  draw.type=type;render();drawMsg();
+}
+function drawTap(e){
+  const cv=e.currentTarget,r=cv.getBoundingClientRect(),g=cv._geom,F=sw.f;
+  const f=F[0]+(F[F.length-1]-F[0])*(e.clientX-r.left-g.L)/(g.w-g.L-g.R),v=g.hi-(e.clientY-r.top-g.T)/(g.h-g.T-g.B)*(g.hi-g.lo);
+  draw.tap.push([Math.min(Math.max(f,F[0]),F[F.length-1]),+v.toFixed(1)]);render();drawMsg();
+}
+$('drUp').onclick=()=>startDraw('max');$('drLo').onclick=()=>startDraw('min');
+$('drUndo').onclick=()=>{if(draw&&draw.tap.length){draw.tap.pop();render();drawMsg()}};
+$('drDone').onclick=()=>{
+  if(!draw)return;commitSeg();
+  if(!draw.segs.length){$('drHint').textContent='Add at least two points to a segment first.';return}
+  const m={name:'Drawn mask',trace:draw.trace,segs:draw.segs};draw=null;setMask(m);drawMsg();
+};
+$('drCancel').onclick=()=>{draw=null;render();drawMsg()};
+$('maskClr').onclick=()=>{mask=null;draw=null;render();drawMsg()};
+drawMsg();setTab('mask');
+
+// ---- TDR: window + zero-pad + inverse FFT of the S11 sweep gives |reflection| versus round-trip delay
+const C0=299792458;
+const CABLES=[['RG-58 (solid PE)',.66],['RG-174',.66],['RG-213 / RG-8 (solid PE)',.66],['RG-223 (solid PE, double shield)',.66],['RG-8X (foam PE)',.78],['RG-59 (solid PE, 75 Ω)',.66],['RG-6 (foam PE, 75 Ω)',.75],['RG-316 (PTFE)',.695],['RG-142 (PTFE)',.695],['RG-402 semi-rigid',.695],['LMR-100',.66],['LMR-195',.80],['LMR-240',.84],['LMR-400',.85],['LMR-600',.87],['Belden 9913',.84],['Custom velocity factor',null]];
+let tdrMan=null,tdrGeom=null;   // tdrMan: manual marker as round-trip seconds, null = auto peak
+$('cabSel').innerHTML=CABLES.map((c,i)=>`<option value="${i}">${c[0]}${c[1]?' · VF '+c[1]:''}</option>`).join('');
+$('cabSel').onchange=()=>{const c=CABLES[+$('cabSel').value];if(c[1])$('vf').value=c[1];render()};
+$('vf').oninput=()=>{$('cabSel').value=CABLES.length-1;render()};
+$('tdrMax').oninput=render;
+$('tdrAuto').onclick=()=>{tdrMan=null;render()};
+function fft(re,im,inv){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){
+    const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;
+      for(let k=0;k<len/2;k++){
+        const u=i+k,v=u+len/2,tr=re[v]*cr-im[v]*ci,ti=re[v]*ci+im[v]*cr;
+        re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;
+        const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr;
+      }}}
+}
+function tdrCompute(k0=0,k1=sw.f.length-1){
+  const N=k1-k0+1;if(N<16)return null;
+  const df=(sw.f[k1]-sw.f[k0])/(N-1),span=df*(N-1);let M=1;while(M<N*16)M<<=1;
+  const re=new Float64Array(M),im=new Float64Array(M);let ws=0;
+  for(let k=0;k<N;k++){const w=.5-.5*Math.cos(2*Math.PI*k/(N-1));re[k]=w*sw.g[k0+k][0];im[k]=w*sw.g[k0+k][1];ws+=w}
+  fft(re,im,true);
+  const nb=M/2,mag=new Float64Array(nb),dB=new Float64Array(nb),dt=1/(M*df);
+  for(let m=0;m<nb;m++){mag[m]=Math.hypot(re[m],im[m])/ws;dB[m]=20*Math.log10(Math.max(mag[m],1e-6))}
+  const m0=Math.ceil(2.5/span/dt),pks=[];     // skip the main lobe of the near-end (t = 0) response
+  for(let m=Math.max(m0,1);m<nb-1;m++)if(mag[m]>=mag[m-1]&&mag[m]>mag[m+1]&&dB[m]>-65){const a=dB[m-1],b=dB[m],c=dB[m+1],den=a-2*b+c;pks.push({t:(m+(den?.5*(a-c)/den:0))*dt,db:b,m})}
+  pks.sort((u,v)=>v.db-u.db);
+  const pk=pks.length&&pks[0].db>-60?{m:pks[0].m,t:pks[0].t}:null;
+  return {N,span,dt,nb,dB,pk,pks:pks.slice(0,6),tmin:m0*dt};
+}
+// Cable-end estimate: repeat the transform on sub-bands of the sweep (full, halves, quarters, eighths, shifted across the band).
+// A real cable end shows up at the same delay in every sub-band fine enough to see it; sidelobes and noise do not.
+function tdrEstimate(){
+  const N=sw.f.length;if(N<32)return null;
+  const runs=[];
+  [[1,[0]],[.5,[0,.5,1]],[.25,[0,.33,.67,1]],[.125,[0,.5,1]]].forEach(([fr,offs])=>{
+    const n=Math.round((N-1)*fr)+1;if(n<16)return;
+    offs.forEach(o=>{const k0=Math.round((N-n)*o),r=tdrCompute(k0,k0+n-1);if(r)runs.push(r)});
+  });
+  const full=runs[0];if(!full||!full.pks.length)return null;
+  const seeds=full.pks.filter(s=>s.db>-60).map(s=>{
+    const el=runs.filter(r=>r.tmin<s.t*.9);let hits=0,sum=0;
+    el.forEach(r=>{const h=r.pks.find(q=>Math.abs(q.t-s.t)<.6/r.span);if(h){hits++;sum+=h.db}});
+    return {t:s.t,n:el.length,hits,ratio:el.length?hits/el.length:0,db:hits?sum/hits:-99};
+  }).filter(s=>s.n>=3&&s.ratio>=.6);
+  if(!seeds.length)return full.pk?{t:full.pk.t,hits:1,n:runs.length,conf:'low'}:null;
+  const top=Math.max(...seeds.map(s=>s.db)),s=seeds.filter(q=>q.db>=top-12).sort((a,b)=>a.t-b.t)[0];   // earliest strong repeat, so double-transit echoes are ignored
+  return {t:s.t,hits:s.hits,n:s.n,conf:s.ratio>=.85?'high':'medium'};
+}
+const niceUp=v=>{const p=10**Math.floor(Math.log10(v));return p*[1,2,5,10].find(s=>s*p>=v*.9999)};
+function drawTdr(){
+  if(!tdrOn||!sw)return;
+  const o=$('tdrOut'),vf=+$('vf').value||.66,r=tdrCompute(),{x,w,h}=setup($('tdrCv'));
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';
+  if(!r){o.innerHTML='';x.fillStyle=css('--mute');x.fillText('Need at least 16 sweep points.',10,20);return}
+  const dd=C0*vf*r.dt/2,res=1.44*C0*vf/(2*r.span),dAll=r.nb*dd;
+  const est=tdrEstimate(),tEst=est?est.t:r.pk?r.pk.t:null;
+  const tm=tdrMan!==null?tdrMan:tEst,dm=tm!==null?tm*C0*vf/2:null,dE=tEst!==null?tEst*C0*vf/2:null;
+  const user=+$('tdrMax').value;
+  const xmax=Math.min(dAll,user>0?user:dE!==null?Math.max(dE*1.2,res*3):niceUp(res*40));   // show the whole cable plus ~20% beyond its end
+  const L=44,R=10,T=8,B=24,lo=-80,hi=0,px=d=>L+(w-L-R)*d/xmax,py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  tdrGeom={L,R,w,xmax};
+  x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.lineWidth=1;x.textAlign='right';
+  for(let v=hi;v>=lo;v-=10){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v,L-6,y+4)}
+  x.textAlign='center';const st=niceUp(xmax/5);
+  for(let d=0;d<=xmax*1.0001;d+=st){x.beginPath();x.moveTo(px(d),T);x.lineTo(px(d),h-B);x.stroke();x.fillText(+d.toPrecision(3)+' m',px(d),h-6)}
+  x.strokeStyle=css('--t1');x.lineWidth=2;x.beginPath();
+  for(let m=0;m<r.nb&&m*dd<=xmax;m++){const X=px(m*dd),Y=py(r.dB[m]);m?x.lineTo(X,Y):x.moveTo(X,Y)}
+  x.stroke();
+  const card=(l,v)=>`<div><span>${l}</span><strong>${v}</strong></div>`;
+  let html=card('Velocity factor',vf.toFixed(3))+card('Resolution','≈ '+(res*100).toFixed(1)+' cm')+card('Max range',(dAll).toFixed(1)+' m');
+  if(tm!==null){
+    const mi=Math.min(r.nb-1,Math.round(tm/r.dt)),len=dm,X=px(dm);
+    x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.restore();
+    x.fillStyle=css('--mk');x.beginPath();x.arc(X,py(r.dB[mi]),4,0,7);x.fill();x._occ.push({x:X-6,y:py(r.dB[mi])-6,w:12,h:12});placeText(x,len.toFixed(3)+' m',X,py(r.dB[mi]),{l:L,t:T,r:w-R,b:h-B});
+    html=card('Round-trip delay',(tm*1e9).toFixed(2)+' ns')+card('Electrical delay (one way)',(tm/2*1e9).toFixed(3)+' ns')+card('Physical length',len.toFixed(3)+' m / '+(len/.3048).toFixed(2)+' ft')+card('Reflection at marker',r.dB[mi].toFixed(1)+' dB')+html;
+  }else html=card('Result','no clear reflection; click the plot to place a marker')+html;
+  if(est){const Le=est.t*C0*vf/2;html=card('Estimated cable length',Le.toFixed(3)+' m / '+(Le/.3048).toFixed(2)+' ft')+card('Estimate confidence',est.conf+' · '+est.hits+' of '+est.n+' spans agree')+html}
+  o.innerHTML=html;
+}
+$('tdrCv').onclick=e=>{
+  if(!tdrGeom)return;const g=tdrGeom,rc=e.target.getBoundingClientRect();
+  const d=(e.clientX-rc.left-g.L)/(g.w-g.L-g.R)*g.xmax;
+  tdrMan=Math.max(0,2*d/(C0*(+$('vf').value||.66)));render();
+};
+
+// ---- configurable main plots: 1 to 4 panels, each one of magnitude / Smith / phase / unwrapped phase / group delay
+const KINDS=[['mag','Magnitude'],['vswr','VSWR'],['smith','Smith chart'],['phase','Phase'],['uphase','Unwrapped phase'],['gd','Group delay']];
+let nPlots=1;const plotSel=['mag','smith','phase','uphase'];
+function plotTitle(k){if(k==='vswr'&&!saMode)return 'VSWR (S11)';if(saMode)return 'Spectrum (dBm)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');const p=$('trace').value.toUpperCase();return k==='smith'?'Smith chart (S11)':k==='mag'?p+' magnitude (dB)':k==='phase'?p+' phase (°)':k==='uphase'?p+' unwrapped phase (°)':p+' group delay (ns)'}
+function plotClick(e,i){
+  if(!sw)return;const k=plotSel[i];if(k==='smith')return;
+  if(draw){if(k==='mag')drawTap(e);return}
+  const r=e.currentTarget.getBoundingClientRect(),L=44,R=10,t=(e.clientX-r.left-L)/(r.width-L-R);
+  setIdx(Math.round(Math.max(0,Math.min(1,t))*(sw.f.length-1)));
+}
+function buildPlots(){
+  $('wfHome').appendChild($('wfBox'));
+  $('plots').innerHTML=Array.from({length:nPlots},(_,i)=>`<div class="panel"><div class="phead"><h2 id="pt${i}"></h2><select id="ps${i}" aria-label="Plot ${i+1} type">${KINDS.map(([k,n])=>`<option value="${k}"${plotSel[i]===k?' selected':''}>${n}</option>`).join('')}</select></div><canvas class="pc" id="pc${i}" tabindex="0"></canvas></div>`).join('');
+  for(let i=0;i<nPlots;i++){
+    $('ps'+i).onchange=e=>{plotSel[i]=e.target.value;render()};
+    $('pc'+i).onclick=e=>plotClick(e,i);
+    $('pc'+i).onkeydown=e=>{if(e.key==='ArrowLeft')setIdx(mks[act].idx-1);if(e.key==='ArrowRight')setIdx(mks[act].idx+1)};
+  }
+  if(document.body.classList.contains('sa')&&$('pc0'))$('pc0').parentElement.appendChild($('wfBox'));   // the waterfall sits directly under the spectrum, in the same pane
+}
+$('nPlots').onchange=e=>{nPlots=+e.target.value;if(draw){draw=null;drawMsg()}buildPlots();render()};
+function drawPlots(){
+  for(let i=0;i<nPlots;i++){
+    const cv=$('pc'+i),k=plotSel[i];
+    cv.className='pc'+(k==='smith'?' smith':'');cv.style.boxShadow='';
+    $('pt'+i).textContent=plotTitle(k);cv.setAttribute('aria-label',plotTitle(k)+'; click to place marker');
+    k==='mag'?drawMag(cv):k==='smith'?drawSmith(cv):drawRect(cv,k);
+  }
+}
+function drawRect(cv,k){
+  if(!sw)return;
+  const {x,w,h}=setup(cv),s11=$('trace').value==='s11',N=sw.f.length;
+  const ph=i=>{const c=s11?sw.g[i]:sw.t[i];return Math.atan2(c[1],c[0])*180/Math.PI};
+  let y=[];
+  if(k==='vswr')y=tSeries(sw,'vswr');
+  else if(k==='phase')y=sw.f.map((_,i)=>ph(i));
+  else{
+    let off=0,prev=null;
+    for(let i=0;i<N;i++){let v=ph(i)+off;if(prev!==null){while(v-prev>180){off-=360;v-=360}while(v-prev<-180){off+=360;v+=360}}y.push(v);prev=v}
+    if(k==='gd')y=y.map((_,i,u)=>{const a=Math.max(0,i-1),b=Math.min(N-1,i+1);return -((u[b]-u[a])/360)/(sw.f[b]-sw.f[a])*1e9});   // -dphi/domega in ns
+  }
+  let lo,hi,st;
+  if(k==='vswr'){const top=Math.min(10,Math.max(...y,...visStored().flatMap(q=>tSeries(q,'vswr'))));lo=1;hi=[2,3,5,10].find(v=>v>=top)||10;st=hi<=3?.5:hi<=5?1:2}
+  else if(k==='phase'){lo=-180;hi=180;st=90}
+  else{
+    const s=y.concat(...visStored().map(q=>tSeries(q,k,s11))).sort((a,b)=>a-b),M=s.length;let a=s[k==='gd'?Math.floor(M*.03):0],b=s[k==='gd'?Math.ceil(M*.97)-1:M-1];
+    if(b-a<1e-9){a-=1;b+=1}
+    const pad=(b-a)*.08;st=niceUp((b-a+2*pad)/5);lo=Math.floor((a-pad)/st)*st;hi=Math.ceil((b+pad)/st)*st;
+  }
+  const L=44,R=10,T=8,B=24,px=i=>L+(w-L-R)*i/(N-1),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--grid');x.lineWidth=1;x.textAlign='right';
+  for(let v=lo;v<=hi+st*1e-6;v+=st){const Y=py(v);x.beginPath();x.moveTo(L,Y);x.lineTo(w-R,Y);x.stroke();x.fillText(+v.toFixed(2),L-6,Y+4)}
+  x.textAlign='center';[0,.5,1].forEach(t=>{const i=Math.round(t*(N-1));x.fillText((sw.f[i]/1e6).toFixed(0)+' MHz',L+(w-L-R)*t,h-6)});
+  drawStored(x,k,L,R,T,B,w,h,py);
+  x.strokeStyle=css(s11?'--t1':'--t2');x.lineWidth=2;x.beginPath();y.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke();
+  drawMarks(x,px,py,y,k==='gd'?' ns':k==='vswr'?':1':'°',T,B,h,w,2);
+}
+buildPlots();
+
+// ---- markers: several markers, each with peak search and an optional delta reference
+let mks=[{idx:100,show:true,ref:null}],act=0,mkLabels=true,mkN=0;
+const mkY=i=>$('trace').value==='s11'?db(...sw.g[i]):sw.s21[i];
+const mkMsg=t=>{$('mkMsg').textContent=t};
+function setIdx(i){mks[act].idx=Math.max(0,Math.min(sw.f.length-1,Math.round(i)));render()}
+function extrema(){   // local extrema of the displayed magnitude, strongest first, filtered by prominence
+  const N=sw.f.length,mode=$('mkMode').value,s=(mode==='min'||(mode==='auto'&&$('trace').value==='s11'))?-1:1;
+  const z=sw.f.map((_,i)=>s*mkY(i)),pr=Math.max(0,+$('mkProm').value||0),out=[];
+  for(let i=1;i<N-1;i++){
+    if(!(z[i]>z[i-1]&&z[i]>=z[i+1]))continue;
+    let a=i,lm=z[i],b=i,rm=z[i];
+    while(a>0&&z[a-1]<=z[i]){a--;lm=Math.min(lm,z[a])}
+    while(b<N-1&&z[b+1]<=z[i]){b++;rm=Math.min(rm,z[b])}
+    if(z[i]-Math.max(lm,rm)>=pr)out.push({i,z:z[i]});
+  }
+  return {list:out.sort((p,q)=>q.z-p.z),z};
+}
+$('mkPeak').onclick=()=>{const e=extrema();let b=0;e.z.forEach((v,i)=>{if(v>e.z[b])b=i});mkMsg('');setIdx(b)};
+$('mkNext').onclick=()=>{const e=extrema(),r=e.list.findIndex(p=>p.i===mks[act].idx),n=r>=0?e.list[r+1]:e.list[0];
+  if(n){mkMsg('');setIdx(n.i)}else mkMsg('No further peaks above the prominence threshold.')};
+$('mkPL').onclick=()=>{const c=mks[act].idx,p=extrema().list.filter(q=>q.i<c).sort((a,b)=>b.i-a.i)[0];if(p){mkMsg('');setIdx(p.i)}else mkMsg('No peak to the left.')};
+$('mkPR').onclick=()=>{const c=mks[act].idx,p=extrema().list.filter(q=>q.i>c).sort((a,b)=>a.i-b.i)[0];if(p){mkMsg('');setIdx(p.i)}else mkMsg('No peak to the right.')};
+$('mkDelta').onclick=()=>{const k=mks[act];k.ref=k.ref===null?k.idx:null;mkMsg(k.ref===null?'':'Delta reference set here; move the marker to read the difference.');render()};
+$('mkAdd').onclick=()=>{if(!sw)return;if(mks.length>=8){mkMsg('Up to 8 markers.');return}const N=sw.f.length;mks.push({idx:(mks[act].idx+Math.round(N/4))%N,show:true,ref:null});act=mks.length-1;mkMsg('');render()};
+$('mkDel').onclick=()=>{if(mks.length<2){mkMsg('Keep at least one marker.');return}mks.splice(act,1);act=Math.min(act,mks.length-1);mkMsg('');render()};
+$('mkOn').onchange=()=>{mks[act].show=$('mkOn').checked;render()};
+$('mkLab').onchange=()=>{mkLabels=$('mkLab').checked;render()};
+$('mkTab').onchange=render;
+function mkUI(){
+  const ch=$('mkChips');
+  ch.innerHTML=mks.map((k,i)=>`<button data-i="${i}" aria-pressed="${i===act}"${k.show?'':' style="opacity:.5"'}>M${i+1}</button>`).join('');
+  ch.querySelectorAll('button').forEach(b=>b.onclick=()=>{act=+b.dataset.i;render()});
+  $('mkDelta').setAttribute('aria-pressed',mks[act].ref!==null);$('mkOn').checked=mks[act].show;
+  bw3Msg();
+  const tb=$('mkTable');tb.hidden=!$('mkTab').checked;if(tb.hidden)return;
+  const s11=$('trace').value==='s11',cz=i=>s11?sw.g[i]:sw.t[i],ph=c=>Math.atan2(c[1],c[0])*180/Math.PI;
+  const hm=saMode&&saHold.max&&saMaxA&&saMaxA.length===sw.f.length?saMaxA:null,hn=saMode&&saHold.min&&saMinA&&saMinA.length===sw.f.length?saMinA:null;
+  const rows=mks.map((k,i)=>{
+    const c=cz(k.idx),m=Math.hypot(c[0],c[1]);let sw_='–',z='–';
+    if(s11){const d=(1-c[0])**2+c[1]**2;sw_=m<1?((1+m)/(1-m)).toFixed(2):'∞';z=(50*(1-m*m)/d).toFixed(1)+(c[1]>=0?' + j':' – j')+Math.abs(100*c[1]/d).toFixed(1)}
+    let df='–',dm='–';
+    if(k.ref!==null){df=((sw.f[k.idx]-sw.f[k.ref])/1e6).toFixed(3);dm=(db(...c)-db(...cz(k.ref))).toFixed(2)}
+    return `<tr data-i="${i}"${i===act?' class="on"':''}><td>M${i+1}${k.show?'':' (hidden)'}</td><td>${(sw.f[k.idx]/1e6).toFixed(3)}</td><td>${db(...c).toFixed(2)}</td><td>${ph(c).toFixed(1)}</td><td>${sw_}</td><td>${z}</td><td>${df}</td><td>${dm}</td>${hm?`<td>${hm[k.idx].toFixed(2)}</td>`:''}${hn?`<td>${hn[k.idx].toFixed(2)}</td>`:''}</tr>`;
+  }).join('');
+  tb.innerHTML=`<table class="mt${saMode?' sa':''}"><thead><tr><th>Marker</th><th>Freq (MHz)</th><th>${saMode?'Level (dBm)':$('trace').value.toUpperCase()+' (dB)'}</th><th>Phase (°)</th><th>VSWR</th><th>Z (Ω)</th><th>Δ Freq (MHz)</th><th>Δ (dB)</th>${hm?'<th>Max hold (dBm)</th>':''}${hn?'<th>Min hold (dBm)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
+  tb.insertAdjacentHTML('beforeend',chTable()+bwTable());
+  tb.querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{act=+r.dataset.i;render()});
+}
+// Label placement: tries several spots around a point, stays inside `box`, and avoids text and marker dots already registered in x._occ
+function reg(x,t,tx,ty,al){const w=x.measureText(t).width;(x._occ||(x._occ=[])).push({x:al==='right'?tx-w:al==='center'?tx-w/2:tx,y:ty-10,w,h:12})}
+function placeText(x,t,X,Y,box,gap,side){
+  const g=gap===undefined?8:gap,occ=x._occ||(x._occ=[]),fs=12;
+  x.save();x.lineJoin='round';
+  let lines=Array.isArray(t)?t:[t];const W=s=>x.measureText(s).width;
+  if(lines.length===1&&W(lines[0])>(box.r-box.l)*.62){const i=lines[0].indexOf(', ');if(i>0)lines=[lines[0].slice(0,i),lines[0].slice(i+2)]}   // narrow plot: two lines
+  const w=Math.max(...lines.map(W)),h=lines.length*fs;
+  const spots=[[g,-g,'l'],[-g,-g,'r'],[g,g+h,'l'],[-g,g+h,'r'],[0,-g-4,'c'],[0,g+h+2,'c'],[g+18,-g-h,'l'],[-g-18,-g-h,'r'],[g+18,g+2*h,'l'],[-g-18,g+2*h,'r'],[g+40,-g-2*h,'l'],[-g-40,-g-2*h,'r']];
+  let best=null;
+  spots.forEach(([dx,dy,a],n)=>{
+    let x0=a==='l'?X+dx:a==='r'?X+dx-w:X+dx-w/2,y0=Y+dy-h;const xr=x0;
+    x0=Math.max(box.l,Math.min(x0,box.r-w));y0=Math.max(box.t,Math.min(y0,box.b-h));
+    let pen=n*.5+(side?Math.abs(xr-x0)*50+(a!==side?2000:0):0);   // `side` keeps the label on that side of the point whenever it fits
+    occ.forEach(o=>{const ox=Math.min(x0+w,o.x+o.w)-Math.max(x0,o.x),oy=Math.min(y0+h,o.y+o.h)-Math.max(y0,o.y);if(ox>0&&oy>0)pen+=ox*oy});
+    if(!best||pen<best.pen)best={x0,y0,pen};
+  });
+  x.textAlign='left';x.setLineDash([]);
+  lines.forEach((s,i)=>{const ty=best.y0+(i+1)*fs-3;x.lineWidth=3;x.strokeStyle=css('--panel');x.strokeText(s,best.x0,ty);x.fillText(s,best.x0,ty)});
+  occ.push({x:best.x0,y:best.y0,w,h});
+  x.restore();
+}
+function drawMarks(x,px,py,y,unit,T,B,h,w,dec){
+  mks.forEach((k,i)=>{
+    if(!k.show)return;
+    const on=i===act,X=px(k.idx),Y=py(y[k.idx]);
+    x.save();x.strokeStyle=css('--mk');x.fillStyle=css('--mk');x.lineWidth=1;
+    if(on){x.setLineDash([4,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.setLineDash([])}
+    x.beginPath();x.arc(X,Y,on?4.5:3.5,0,7);x.fill();x._occ.push({x:X-6,y:Y-6,w:12,h:12});
+    if(k.ref!==null){const X0=px(k.ref),Y0=py(y[k.ref]);x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0-5);x.lineTo(X0+5,Y0);x.lineTo(X0,Y0+5);x.lineTo(X0-5,Y0);x.closePath();x.stroke();
+      x.lineWidth=1;x.setLineDash([2,3]);x.beginPath();x.moveTo(X0,Y0);x.lineTo(X,Y);x.stroke();x.setLineDash([])}
+    if(mkLabels){
+      const f=sw.f[k.idx],v=y[k.idx],r=k.ref;
+      const t='M'+(i+1)+(r!==null?'  Δ'+((f-sw.f[r])/1e6).toFixed(2)+' MHz, Δ'+(v-y[r]).toFixed(dec)+unit:'  '+(f/1e6).toFixed(2)+' MHz, '+v.toFixed(dec)+unit);
+      const hv=holdText(k.idx);placeText(x,hv?[t,hv]:t,X,Y,{l:px(0),t:T,r:px(sw.f.length-1),b:h-B});
+    }
+    x.restore();
+  });
+}
+function drawMarksSmith(x,cx,cy,R){
+  mks.forEach((k,i)=>{
+    if(!k.show)return;
+    const g=sw.g[k.idx],X=cx+g[0]*R,Y=cy-g[1]*R;
+    x.save();x.fillStyle=css('--mk');x.strokeStyle=css('--mk');x.lineWidth=1;
+    x.beginPath();x.arc(X,Y,i===act?5.5:4,0,7);x.fill();x._occ.push({x:X-7,y:Y-7,w:14,h:14});
+    if(k.ref!==null){const g0=sw.g[k.ref],X0=cx+g0[0]*R,Y0=cy-g0[1]*R;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0-5);x.lineTo(X0+5,Y0);x.lineTo(X0,Y0+5);x.lineTo(X0-5,Y0);x.closePath();x.stroke();
+      x.lineWidth=1;x.setLineDash([2,3]);x.beginPath();x.moveTo(X0,Y0);x.lineTo(X,Y);x.stroke();x.setLineDash([])}
+    if(mkLabels){
+      const t='M'+(i+1)+'  '+(sw.f[k.idx]/1e6).toFixed(2)+' MHz';
+      x.font='11px "Schibsted Grotesk",sans-serif';
+      placeText(x,t,X,Y,{l:2,t:2,r:cx*2-2,b:cy*2-2});
+    }
+    x.restore();
+  });
+}
+
+// ---- stored traces: snapshots (S11 and S21) kept for comparison; new sweeps never touch them
+const ST_COLORS=['#d99a00','#8a63d2','#d0408a','#3b82d6','#7d9a1c','#c5683b'];
+let stored=[],stShow=true,stN=0;
+const visStored=()=>stShow?stored.filter(s=>s.show&&($('trace').value==='s11'||s.t)):[];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stMsg=t=>{$('stMsg').textContent=t};
+function tSeries(T,k,s11){   // plotted series for any trace snapshot: mag, vswr, phase, uphase or gd
+  if(k==='vswr')return T.f.map((_,i)=>{const m=Math.hypot(...T.g[i]);return m<.999?(1+m)/(1-m):99});
+  const z=i=>s11?T.g[i]:T.t[i],N=T.f.length;
+  if(k==='mag')return T.f.map((_,i)=>db(...z(i)));
+  const ph=i=>Math.atan2(z(i)[1],z(i)[0])*180/Math.PI,u=[];let off=0,prev=null;
+  for(let i=0;i<N;i++){let v=ph(i)+off;if(prev!==null){while(v-prev>180){off-=360;v-=360}while(v-prev<-180){off+=360;v+=360}}u.push(v);prev=v}
+  if(k==='phase')return T.f.map((_,i)=>ph(i));
+  if(k==='uphase')return u;
+  return u.map((_,i)=>{const a=Math.max(0,i-1),b=Math.min(N-1,i+1);return -((u[b]-u[a])/360)/(T.f[b]-T.f[a])*1e9});
+}
+function stAt(st,f,s11){   // complex value of a stored trace at frequency f (linear interpolation), null outside its range
+  const F=st.f,z=s11?st.g:st.t;if(f<F[0]||f>F[F.length-1])return null;
+  let k=0;while(k<F.length-2&&F[k+1]<f)k++;
+  const u=(f-F[k])/((F[k+1]-F[k])||1);
+  return [z[k][0]+(z[k+1][0]-z[k][0])*u,z[k][1]+(z[k+1][1]-z[k][1])*u];
+}
+function drawStored(x,k,L,R,T,B,w,h,py){
+  const vs=visStored();if(!vs.length)return;
+  const s11=$('trace').value==='s11',f0=sw.f[0],sp=sw.f[sw.f.length-1]-f0;
+  x.save();x.beginPath();x.rect(L,T,w-L-R,h-T-B);x.clip();x.lineWidth=1.6;x.setLineDash([]);
+  vs.forEach(st=>{x.strokeStyle=st.color;x.beginPath();
+    tSeries(st,k,s11).forEach((v,i)=>{const X=L+(w-L-R)*(st.f[i]-f0)/sp,Y=py(v);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+    if(k==='mag')[[st.maxA,[6,3]],[st.minA,[2,3]]].forEach(([a,d])=>{   // stored hold traces: same colour, dashed (max) or dotted (min)
+      if(!a)return;x.setLineDash(d);x.beginPath();
+      a.forEach((v,i)=>{const X=L+(w-L-R)*(st.f[i]-f0)/sp,Y=py(v);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.setLineDash([]);
+    });});
+  x.restore();
+  x.textAlign='left';vs.forEach((st,r)=>{x.fillStyle=st.color;x.fillText(st.name,L+8,T+14+r*13);reg(x,st.name,L+8,T+14+r*13,'left')});
+}
+function drawStoredSmith(x,cx,cy,R){
+  visStored().forEach(st=>{x.strokeStyle=st.color;x.lineWidth=1.5;x.setLineDash([]);x.beginPath();
+    st.g.forEach((g,i)=>{const X=cx+g[0]*R,Y=cy-g[1]*R;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
+}
+function storeTrace(){
+  if(!sw)return;
+  if(stored.length>=6){stMsg('Up to 6 stored traces; delete one first.');return}
+  const n=++stN;
+  stored.push({name:'Trace '+n,color:ST_COLORS.find(c=>!stored.some(s=>s.color===c))||ST_COLORS[0],show:true,
+    f:sw.f.slice(),g:sw.g.map(p=>p.slice()),t:sw.t.map(p=>p.slice()),s21:sw.s21.slice(),
+    maxA:saMode&&saHold.max&&saMaxA&&saMaxA.length===sw.f.length?Array.from(saMaxA):null,minA:saMode&&saHold.min&&saMinA&&saMinA.length===sw.f.length?Array.from(saMinA):null});   // active max/min hold traces are kept with the snapshot
+  stShow=true;$('stAll').checked=true;stMsg('Stored Trace '+n+'.');stList();render();
+}
+function stList(){
+  const q=$('stList');
+  q.innerHTML=stored.map((s,i)=>`<div class="stRow"><span class="sw" style="background:${s.color}"></span><input type="text" data-i="${i}" value="${esc(s.name)}" aria-label="Trace name"><label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-i="${i}"${s.show?' checked':''}> Show</label><button data-i="${i}">Delete</button></div>`).join('')||'<p class="status" style="margin:0">No stored traces yet. Press Store trace to keep a snapshot of the current sweep for comparison.</p>';
+  q.querySelectorAll('input[type=text]').forEach(e=>e.oninput=()=>{stored[+e.dataset.i].name=e.value;render()});
+  q.querySelectorAll('input[type=checkbox]').forEach(e=>e.onchange=()=>{stored[+e.dataset.i].show=e.checked;render()});
+  q.querySelectorAll('button').forEach(e=>e.onclick=()=>{stored.splice(+e.dataset.i,1);stList();render()});
+}
+function stCmp(){   // active trace versus each visible stored trace, at the active marker
+  const el=$('stCmp'),vs=visStored();
+  if(!vs.length||!sw){el.innerHTML='';return}
+  const s11=$('trace').value==='s11',k=mks[act],a=(s11?sw.g:sw.t)[k.idx],f=sw.f[k.idx],ph=c=>Math.atan2(c[1],c[0])*180/Math.PI;
+  const hasMax=vs.some(s=>s.maxA),hasMin=vs.some(s=>s.minA),lv=db(...a);
+  const hc=(s,arr,en)=>{if(!en)return '';const h=holdAt(s,arr,f);return h==null?'<td>–</td><td>–</td>':`<td>${h.toFixed(2)}</td><td>${(lv-h).toFixed(2)}</td>`};
+  const rows=vs.map(s=>{
+    const tag=`<td><span class="sw" style="background:${s.color};display:inline-block;vertical-align:middle"></span> ${esc(s.name)}</td>`,c=stAt(s,f,s11);
+    if(!c)return `<tr>${tag}<td colspan="4">marker is outside this trace's frequency range</td></tr>`;
+    const dp=((ph(a)-ph(c)+540)%360)-180;
+    return `<tr>${tag}<td>${db(...c).toFixed(2)}</td><td>${db(...a).toFixed(2)}</td><td>${(db(...a)-db(...c)).toFixed(2)}</td><td>${dp.toFixed(1)}</td>${hc(s,s.maxA,hasMax)}${hc(s,s.minA,hasMin)}</tr>`;
+  }).join('');
+  el.innerHTML=`<p class="status" style="margin:8px 0 4px">Active trace compared with each stored trace at M${act+1} (${(f/1e6).toFixed(3)} MHz)${saMode?'':', '+$('trace').value.toUpperCase()}</p><table class="mt${saMode?' nph':''}"><thead><tr><th>Stored trace</th><th>Stored (dB)</th><th>Active (dB)</th><th>Active − stored (dB)</th><th>Phase difference (°)</th>${hasMax?'<th>Stored max hold (dBm)</th><th>Live − max hold (dB)</th>':''}${hasMin?'<th>Stored min hold (dBm)</th><th>Live − min hold (dB)</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+$('stStore').onclick=$('stBtn').onclick=storeTrace;
+$('stAll').onchange=e=>{stShow=e.target.checked;render()};
+stList();
+
+// ---- default calibration per instrument model, kept in this browser's local storage and loaded automatically on connect
+let defMode=false;
+const devKey=l=>l.name.startsWith('model not recognised')?'unrecognised model':l.name.split(';')[0];
+function fullRange(){$('start').value=+(lim.lo/1e6).toFixed(6);$('stop').value=+(lim.hi/1e6).toFixed(6);clampRange()}
+function updDef(){
+  const b=$('defBanner');b.hidden=!defMode;
+  b.textContent=defMode?'Creating the default calibration for '+devKey(lim)+': remove all cables and adapters, fit each standard directly on the instrument’s own port (use a through adapter between CH0 and CH1 for the Through), and keep the full frequency range. It is stored on this computer when you press Compute.':'';
+}
+function saveDefault(c){
+  try{localStorage.setItem('nvnaDefCal:'+devKey(lim),JSON.stringify(c,(k,v)=>typeof v==='number'?+v.toPrecision(10):v));return true}
+  catch(e){say('Could not store the default on this computer ('+e.message+'). Use Save to file instead.');return false}
+}
+function loadDefault(){
+  let c=null;
+  try{c=JSON.parse(localStorage.getItem('nvnaDefCal:'+devKey(lim))||'null')}catch(e){}
+  if(!c||!c.f||!c.D||!c.S||!c.R||c.f.length<2)return false;
+  cal=c;$('calName').value=c.name||'';$('calDesc').value=c.description||'';apply();calUI();
+  return true;
+}
+function askDefault(){
+  $('defTxt').textContent='No default calibration is stored on this computer for the detected model ('+devKey(lim)+'). The default uses the instrument’s full frequency range with the reference plane at its own ports, with no cables or adapters attached. Create it now?';
+  $('defDlg').showModal();
+}
+function startDefault(){
+  defMode=true;std={};fullRange();
+  $('calName').value='Default – '+devKey(lim);
+  $('calDesc').value='Default calibration for '+devKey(lim)+'. Reference plane at the instrument’s own ports (CH0, and CH1 for the through), no cables or adapters attached. Full frequency range of the device.';
+  calUI();updDef();say('');$('calDlg').showModal();
+}
+$('defYes').onclick=()=>{$('defDlg').close();startDefault()};
+$('defNo').onclick=()=>$('defDlg').close();
+$('calDlg').addEventListener('close',()=>{defMode=false;updDef()});
+$('calDef').onclick=()=>{
+  if(!cal){say('Compute or load a calibration first.');return}
+  if(!live){say('Connect the NanoVNA first, so its model is known.');return}
+  cal.name=$('calName').value.trim()||cal.name;cal.description=$('calDesc').value.trim()||cal.description;cal.deviceKey=devKey(lim);cal.isDefault=true;
+  const part=cal.f[0]>lim.lo+1e5||cal.f[cal.f.length-1]<lim.hi-1e5;
+  if(saveDefault(cal))say('Stored as the default for '+devKey(lim)+(part?'. Note: it does not cover the device’s full frequency range.':'.'));
+};
+
+// ---- export (PNG / CSV / Touchstone) and Touchstone import
+let expDir=null;   // folder chosen by the user (File System Access API); null = browser Downloads
+const expMsg=t=>{$('expMsg').textContent=t};
+const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('nvna',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q.result);tx.onerror=()=>rej(tx.error)}});
+function folderLabel(){$('expDir').textContent='Folder: '+(expDir?expDir.name:'Downloads (default)')}
+try{idb('readonly',s=>s.get('expDir')).then(h=>{if(h){expDir=h;folderLabel()}}).catch(()=>{})}catch(e){}
+function dispParams(){if(saMode)return 'SA';const s=new Set();for(let i=0;i<nPlots;i++)s.add(plotSel[i]==='smith'?'S11':$('trace').value.toUpperCase());return [...s].sort().join('')}
+function defName(){   // ddmmyyyy-hhmmss_Sxx_aaaMHz-bbbMHz
+  const d=new Date(),p=n=>String(n).padStart(2,'0'),fm=v=>+(+v).toFixed(3);
+  return p(d.getDate())+p(d.getMonth()+1)+d.getFullYear()+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'_'+dispParams()+'_'+fm($('start').value)+'MHz-'+fm($('stop').value)+'MHz';
+}
+function buildCSV(){
+  if(saMode){const mx=saHold.max&&saMaxA&&saMaxA.length===sw.f.length?saMaxA:null,mn=saHold.min&&saMinA&&saMinA.length===sw.f.length?saMinA:null,q=v=>+v.toPrecision(6);return 'freq_hz,level_dbm'+(mx?',max_hold_dbm':'')+(mn?',min_hold_dbm':'')+'\n'+sw.f.map((f,i)=>Math.round(f)+','+q(sw.s21[i])+(mx?','+q(mx[i]):'')+(mn?','+q(mn[i]):'')).join('\n')+'\n'}
+  const ph=c=>Math.atan2(c[1],c[0])*180/Math.PI,q=v=>Number.isInteger(v)?v:+v.toPrecision(9),rows=['freq_hz,s11_re,s11_im,s11_db,s11_deg,s21_re,s21_im,s21_db,s21_deg'];
+  sw.f.forEach((f,i)=>{const a=sw.g[i],b=sw.t[i];rows.push([Math.round(f),a[0],a[1],db(...a),ph(a),b[0],b[1],db(...b),ph(b)].map(q).join(','))});
+  return rows.join('\n')+'\n';
+}
+function buildTouchstone(two){
+  const n=v=>+v.toPrecision(9),L=['! NanoVNA web console export','! Created: '+new Date().toISOString(),'! Source: '+$('status').textContent,'! Points: '+sw.f.length];
+  if(cal)L.push('! Calibration: '+(cal.name||'unnamed')+(cal.description?' - '+cal.description.split(/\s+/).join(' '):''));
+  if(two)L.push('! S12 and S22 were not measured and are written as zero');
+  L.push('# Hz S RI R 50');
+  sw.f.forEach((f,i)=>{const a=sw.g[i],b=sw.t[i];L.push([Math.round(f),n(a[0]),n(a[1])].concat(two?[n(b[0]),n(b[1]),0,0,0,0]:[]).join(' '))});
+  return L.join('\n')+'\n';
+}
+function renderPNG(){   // the plot canvases (markers included) arranged as on screen, plus the marker table if it is shown
+  const cr=$('plots').getBoundingClientRect(),dpr=Math.max(window.devicePixelRatio||1,2),pad=10,head=44;
+  const rows=$('mkTab').checked?[...$('mkTable').querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent.trim())):[];
+  const wfv=saMode&&$('wfOn').checked,wr=$('wf').getBoundingClientRect(),wfH=wfv?Math.ceil(wr.height)+16:0;
+  const W=Math.ceil(cr.width)+2*pad,H=Math.ceil(cr.height)+head+wfH+(rows.length?rows.length*18+16:0)+pad,F='"Schibsted Grotesk",sans-serif';
+  const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle=css('--bg');x.fillRect(0,0,W,H);
+  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('NanoVNA web console · '+dispParams()+' · '+(+(+$('start').value).toFixed(3))+' to '+(+(+$('stop').value).toFixed(3))+' MHz',pad,24);
+  x.fillStyle=css('--mute');x.font='12px '+F;x.fillText(new Date().toLocaleString()+' · '+$('calBadge').textContent,pad,40);
+  for(let i=0;i<nPlots;i++){
+    const cv=$('pc'+i),r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect(),ox=pad-cr.left,oy=head-cr.top;
+    x.fillStyle=css('--panel');x.fillRect(p.left+ox,p.top+oy,p.width,p.height);
+    x.fillStyle=css('--mute');x.font='600 13px '+F;x.fillText($('pt'+i).textContent,p.left+ox+10,p.top+oy+20);
+    x.drawImage(cv,r.left+ox,r.top+oy,r.width,r.height);
+  }
+  if(wfv){x.fillStyle=css('--panel');x.fillRect(pad,head+Math.ceil(cr.height)+8,Math.ceil(cr.width),wr.height+8);x.drawImage($('wf'),pad,head+Math.ceil(cr.height)+12,Math.ceil(cr.width),wr.height)}
+  if(rows.length){const y0=head+Math.ceil(cr.height)+18+wfH;x.font='12px '+F;rows.forEach((r,j)=>{x.fillStyle=css(j?'--ink':'--mute');r.forEach((t,k)=>x.fillText(t,pad+k*96,y0+j*18))})}
+  return new Promise(res=>c.toBlob(res,'image/png'));
+}
+let expPending=null;
+async function saveOut(fname,data,mime){   // chosen folder first, otherwise the browser's Downloads
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});
+  if(expDir){
+    try{
+      if((await expDir.queryPermission({mode:'readwrite'}))!=='granted'&&(await expDir.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('permission to write to the folder was not granted');
+      const fh=await expDir.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();
+      return 'Saved '+fname+' in folder '+expDir.name+'.';
+    }catch(e){expMsg('Could not write to the chosen folder ('+e.message+'); trying Downloads.')}
+  }
+  try{
+    const d=window.claude&&await claude.use('downloads');
+    if(d){await d.save({filename:fname,data:blob});return 'Saved '+fname+' to Downloads.'}
+  }catch(e){
+    if(e&&e.code==='declined')return 'Save cancelled.';
+    if(e&&e.code==='rejected_extension'){expPending={fname,data:blob};$('expTxt').hidden=false;
+      return 'This view only lets pages save certain file types, and .'+fname.split('.').pop()+' is not one of them. Choose a folder above, open the page as a local file, or press Save as .txt and rename the file afterwards.'}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  return 'Download started: '+fname+' (it goes to your Downloads folder).';
+}
+function updExp(){const f=$('expFmt').value;$('expTsRow').hidden=f!=='ts';$('expExt').textContent='.'+(f==='ts'?$('expTs').value:f)}
+function openExport(){
+  if(!sw)return;
+  $('expName').value=defName();{const o=$('expFmt').querySelector('option[value=ts]');o.hidden=o.disabled=saMode;if(saMode&&$('expFmt').value==='ts')$('expFmt').value='png'}updExp();expMsg('');$('expTxt').hidden=true;expPending=null;folderLabel();$('exportDlg').showModal();
+}
+async function doExport(){
+  if(!sw)return;
+  const f=$('expFmt').value,nm=($('expName').value.trim()||defName()).replace(/[^A-Za-z0-9._ ()+-]+/g,'_');
+  let ext,data,mime;
+  if(f==='png'){ext='png';mime='image/png';data=await renderPNG()}
+  else if(f==='csv'){ext='csv';mime='text/csv';data=buildCSV()}
+  else{ext=$('expTs').value;mime='text/plain';data=buildTouchstone(ext==='s2p')}
+  const fname=nm.toLowerCase().endsWith('.'+ext)?nm:nm+'.'+ext;
+  $('expTxt').hidden=true;expMsg('Saving…');expMsg(await saveOut(fname,data,mime));
+}
+$('expFmt').onchange=$('expTs').onchange=updExp;
+$('expBtn').onclick=openExport;$('expClose').onclick=()=>$('exportDlg').close();$('expGo').onclick=doExport;
+$('expTxt').onclick=async()=>{if(!expPending)return;const b=expPending;expPending=null;$('expTxt').hidden=true;expMsg(await saveOut(b.fname.slice(0,b.fname.lastIndexOf('.'))+'.txt',b.data,'text/plain'))};
+$('expDirBtn').onclick=async()=>{
+  try{
+    if(!window.showDirectoryPicker)throw new Error('this browser or view cannot choose a folder');
+    expDir=await showDirectoryPicker({id:'nvna-export',mode:'readwrite',startIn:'downloads'});
+    try{await idb('readwrite',s=>s.put(expDir,'expDir'))}catch(e){}
+    folderLabel();expMsg('');
+  }catch(e){if(e.name!=='AbortError')expMsg('Could not choose a folder: '+e.message+'. Files will go to Downloads.')}
+};
+$('expDirClr').onclick=async()=>{expDir=null;try{await idb('readwrite',s=>s.delete('expDir'))}catch(e){}folderLabel();expMsg('')};
+folderLabel();
+function parseTouchstone(text,fname){   // any number of ports; data for one frequency may wrap over several lines
+  let unit=1e9,fmt='MA',z0=50,first=null;const vals=[],ext=/\.s(\d+)p$/i.exec(fname||'');let N=ext?+ext[1]:0;
+  for(let line of text.split(/\r?\n/)){
+    line=line.split('!')[0].trim();if(!line)continue;
+    if(line[0]==='#'){
+      const t=line.slice(1).trim().toUpperCase().split(/\s+/);
+      for(let i=0;i<t.length;i++){
+        if(t[i]==='HZ'||t[i]==='KHZ'||t[i]==='MHZ'||t[i]==='GHZ')unit={HZ:1,KHZ:1e3,MHZ:1e6,GHZ:1e9}[t[i]];
+        else if(t[i]==='DB'||t[i]==='MA'||t[i]==='RI')fmt=t[i];
+        else if(t[i]==='R')z0=+t[++i];
+        else if(t[i]==='Y'||t[i]==='Z'||t[i]==='G'||t[i]==='H')throw new Error('only S-parameter files are supported');
+      }
+      continue;
+    }
+    const v=line.split(/\s+/).map(Number);
+    if(v.some(isNaN))continue;
+    if(first===null)first=v.length;
+    vals.push(...v);
+  }
+  if(!N){if(first===3)N=1;else if(first===9)N=2;else throw new Error('cannot tell the number of ports; give the file an .sNp extension')}
+  const L=1+2*N*N,rows=[];let prev=-Infinity;
+  for(let i=0;i+L<=vals.length;i+=L){const r=vals.slice(i,i+L);if(r[0]*unit<prev)break;prev=r[0]*unit;rows.push(r)}   // a falling frequency means the noise-data section
+  if(rows.length<2)throw new Error('no data found for a '+N+'-port file');
+  const cx=(a,b)=>{if(fmt==='RI')return [a,b];const m=fmt==='DB'?10**(a/20):a;return [m*Math.cos(b*Math.PI/180),m*Math.sin(b*Math.PI/180)]};
+  const pidx=(r,c)=>N===2?c*2+r:r*N+c;   // 2-port order is S11 S21 S12 S22; larger files run row by row
+  return {z0,N,f:rows.map(r=>r[0]*unit),get:(r,c)=>rows.map(w=>{const k=1+2*pidx(r,c);return cx(w[k],w[k+1])})};
+}
+const pnm=(r,c)=>'S'+(r+1)+(c+1);
+function askParams(name,N){   // for files with more than two ports: pick the reflection and transmission parameters to load
+  return new Promise(res=>{
+    const d=$('tsDlg'),out=v=>v.split(',').map(Number);let ro='',to='';
+    $('tsDlgTxt').textContent=name+' has '+N+' ports. This app shows one reflection trace (S11 slot) and one transmission trace (S21 slot); choose which parameters to load.';
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(r===c)ro+='<option value="'+r+','+c+'">'+pnm(r,c)+'</option>';else to+='<option value="'+r+','+c+'"'+(r===1&&c===0?' selected':'')+'>'+pnm(r,c)+'</option>'}
+    $('tsRef').innerHTML=ro;$('tsTr').innerHTML=to;
+    $('tsOk').onclick=()=>{d.close();res({ref:out($('tsRef').value),tr:out($('tsTr').value)})};
+    $('tsSkip').onclick=()=>{d.close();res(null)};d.oncancel=()=>res(null);d.showModal();
+  });
+}
+$('tsLoad').onclick=()=>$('tsFile').click();
+$('tsFile').onchange=async e=>{
+  const msgs=[];
+  for(const fl of e.target.files){
+    try{
+      if(stored.length>=6)throw new Error('6 stored traces already; delete one first');
+      const r=parseTouchstone(await fl.text(),fl.name);
+      let ref=[0,0],tr=[1,0];
+      if(r.N>2){const pk=await askParams(fl.name,r.N);if(!pk){msgs.push(fl.name+': skipped');continue}ref=pk.ref;tr=pk.tr}
+      const g=r.get(ref[0],ref[1]),t=r.N>=2?r.get(tr[0],tr[1]):null;
+      stored.push({name:(fl.name.slice(0,fl.name.lastIndexOf('.'))||fl.name)+(r.N>2?' ('+pnm(ref[0],ref[1])+', '+pnm(tr[0],tr[1])+')':''),color:ST_COLORS.find(c=>!stored.some(s=>s.color===c))||ST_COLORS[0],show:true,f:r.f,g,t,s21:t?t.map(v=>db(...v)):null});
+      msgs.push('Loaded '+fl.name+' ('+r.N+'-port, '+(t?'S11 and S21':'S11 only')+', '+r.f.length+' points'+(r.z0!==50?'; referenced to '+r.z0+' Ω but shown as is':'')+')');
+    }catch(err){msgs.push(fl.name+': '+err.message)}
+  }
+  e.target.value='';stShow=true;$('stAll').checked=true;stMsg(msgs.join(' | '));stList();render();
+};
+
+// ---- colour schemes (burger menu); the choice is remembered in local storage
+const THEMES=[['auto','Automatic (follow system)'],['light','Light'],['dark','Dark'],['crt','CRT'],['terminal','Classic terminal'],['cyberpunk','Cyberpunk'],['steampunk','Steampunk'],['disney','Disney']];
+let theme='auto';
+try{theme=localStorage.getItem('nvnaTheme')||'auto'}catch(e){}
+function applyTheme(t){
+  theme=THEMES.some(a=>a[0]===t)?t:'auto';
+  if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('nvnaTheme',theme)}catch(e){}
+  const l=$('themeList');
+  l.innerHTML=THEMES.map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===theme}">${n}</button>`).join('');
+  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();applyTheme(b.dataset.t)});
+  render();
+}
+applyTheme(theme);
+
+// ---- spectrum-analyser mode (tinySA). A level of L dBm is stored as amplitude 10^(L/20), so the existing plots, markers,
+// bandwidth, stored traces and exports all work unchanged on dBm values.
+let saMode=false,devOther=null,swV=null,swS=null,limV=null,limS={lo:100e3,hi:960e6,name:'tinySA'},statV='',statS='',rng={},plotsV=null,trV='s11';
+let storedV=stored,storedS=[];
+function setSA(f,raw,again){saRaw={f,v:raw};const v=saProcess(f,raw);sw=swS={f,g:v.map(d=>[10**(d/20),0]),t:v.map(d=>[10**(d/20),0]),s21:v};if(!again)wfPush(f,raw);render()}
+function saDemo(f0,f1,n){
+  const f=[],v=[],sp=f1-f0,pk=[[.2,-30],[.45,-48],[.7,-62],[.82,-70]];
+  for(let i=0;i<n;i++){
+    const fr=f0+sp*i/(n-1);let p=10**((-95+Math.random()*3)/10);
+    pk.forEach(([c,l])=>{const d=(fr-(f0+sp*c))/(sp*.012);p+=10**((l-3*d*d)/10)});
+    f.push(fr);v.push(10*Math.log10(p));
+  }
+  return {f,v};
+}
+function saSweep(){
+  clampRange();
+  if(live)return saSweepDevice();
+  const r=saDemo(rngC.s*1e6,rngC.e*1e6,+$('saPts').value);setSA(r.f,r.v);
+}
+async function saScan(f0,f1,n){   // one scan in the instrument's current mode; returns {f,v}
+  {
+    const num=l=>l.trim().split(/\s+/).map(Number),ok=a=>a.length&&a.every(v=>!isNaN(v));
+    let rows=(await shell('scan '+f0+' '+f1+' '+n+' 3',30000)).map(num).filter(ok),f=[],v=[];
+    if(!rows.length){   // older firmware: set the sweep, then read frequencies and data
+      await shell('sweep '+f0+' '+f1+' '+n);await wait(300+n*5);
+      f=(await shell('frequencies')).map(Number);rows=(await shell('data 0')).map(num).filter(ok);v=rows.map(a=>a[0]);
+    }else if(rows[0].length>=2){rows.forEach(a=>{f.push(a[0]);v.push(a[1])})}
+    else{const st=(f1-f0)/Math.max(1,rows.length-1);rows.forEach((a,i)=>{f.push(f0+i*st);v.push(a[0])})}
+    if(v.length<2||f.length!==v.length)throw new Error('no usable data from the tinySA');
+    return {f,v};
+  }
+}
+async function saSetMode(m){if(live.cur!==m){await shell('mode '+m);live.cur=m;live.cfgSA=null}}   // 'low input', 'high input', 'low output', 'high output'
+async function saCfg(){   // RBW, scale and reference level are pushed again whenever they or the mode change
+  const cfg=$('saRbw').value+'/'+$('saScale').value+'/'+$('saRef').value+'/'+live.cur;
+  if(live.cfgSA!==cfg){await shell('rbw '+$('saRbw').value);await shell('trace scale '+$('saScale').value);await shell('trace reflevel '+$('saRef').value);live.cfgSA=cfg}
+}
+function saPlan(a,b,n){   // which input(s) to sweep; a span crossing the bands is split in the middle of their overlap
+  const P=saPorts(),band=$('saBand').value;
+  if(band==='low')return [{mode:'low input',f0:a,f1:b,n}];
+  if(band==='high')return [{mode:'high input',f0:a,f1:b,n}];
+  if(a>=P[0].lo&&b<=P[0].hi)return [{mode:'low input',f0:a,f1:b,n}];
+  if(a>=P[1].lo&&b<=P[1].hi)return [{mode:'high input',f0:a,f1:b,n}];
+  const cut=Math.round((P[1].lo+P[0].hi)/2),nl=Math.max(25,Math.round(n*(cut-a)/(b-a))),nh=Math.max(25,n-nl);
+  return [{mode:'low input',f0:a,f1:cut,n:nl},{mode:'high input',f0:cut,f1:b,n:nh}];
+}
+
+async function saSweepDevice(){
+  try{
+    const a=Math.round(rngC.s*1e6),b=Math.round(rngC.e*1e6),n=+$('saPts').value,F=[],V=[];
+    for(const p of saPlan(a,b,n)){
+      await saSetMode(p.mode);await saCfg();
+      const r=await saScan(p.f0,p.f1,p.n);
+      r.f.forEach((f,i)=>{if(!F.length||f>F[F.length-1]){F.push(f);V.push(r.v[i])}});   // stitch, dropping the duplicate at the join
+    }
+    
+    if(V.length<2)throw new Error('no usable data from the tinySA');
+    live.fail=0;setSA(F,V);
+  }catch(e){if(live){live.cfgSA=null;live.buf=new Uint8Array(0);live.fail=(live.fail||0)+1}$('status').innerHTML='Device error: <b>'+e.message+'</b>'}
+}
+// (generator and mode handling follows below)
+function setLimitsSA(l){limS=l;lim=l;saLim();fullRange()}
+async function probe(p){   // open a port briefly and ask it for its version, to tell a tinySA from a NanoVNA
+  let r,w,buf='';
+  try{
+    await p.open({baudRate:115200});r=p.readable.getReader();w=p.writable.getWriter();
+    (async()=>{try{for(;;){const {value,done}=await r.read();if(done)break;buf+=new TextDecoder().decode(value)}}catch(e){}})();
+    await w.write(new TextEncoder().encode('\rversion\r'));await wait(700);
+    await r.cancel();r.releaseLock();w.releaseLock();await p.close();
+    return /tinysa/i.test(buf)?'tinysa':'other';
+  }catch(e){try{await p.close()}catch(_){}return 'other'}
+}
+async function openSAold(p){
+  try{
+    await p.open({baudRate:115200});
+    live={w:p.writable.getWriter(),r:p.readable.getReader(),buf:new Uint8Array(0),mode:'sa',port:p};pump();
+    await send([0x0d]);await wait(150);
+    const ver=(await shell('version')).join(' ');
+    if(!/tinysa/i.test(ver))throw new Error('this device is not a tinySA'+(ver?' ('+ver+')':''));
+    const ultra=/tinysa4|ultra/i.test(ver),nm=ultra?'tinySA Ultra':'tinySA';
+    setLimitsSA({lo:100e3,hi:ultra?5.3e9:960e6,name:nm});
+    $('status').innerHTML='Source: <b>'+nm+'</b> · '+ver;
+    await saSweepDevice();
+  }catch(e){
+    try{if(live){try{await live.r.cancel()}catch(_){}live.r.releaseLock();live.w.releaseLock()}await p.close()}catch(_){}
+    live=null;$('status').innerHTML='Source: <b>demo spectrum</b> · '+e.message;
+  }
+}
+async function saAutoConnectOld(){   // (superseded by tsConnect)
+  if(live||!('serial' in navigator))return;
+  try{
+    let ports=(await navigator.serial.getPorts()).filter(q=>!(devOther&&devOther.port===q));
+    if(!ports.length)return;
+    if(ports.length>1){
+      $('status').textContent='Source: checking serial devices…';
+      const ks=[];for(const q of ports)ks.push(await probe(q));
+      ports=ports.filter((_,i)=>ks[i]==='tinysa');
+    }
+    if(!ports.length){$('status').innerHTML='Source: <b>demo spectrum</b> · no tinySA found; press Connect tinySA';return}
+    const p=ports.length>1?await pickPort(ports,ports.map((_,i)=>'tinySA '+(i+1))):ports[0];
+    if(p)await openSA(p);
+  }catch(e){}
+}
+$('saConn').onclick=async()=>{
+  try{
+    if(!('serial' in navigator))throw new Error('Web Serial needs Chrome or Edge, and a page you open directly');
+    await connectTS('sa');
+  }catch(e){$('status').innerHTML='Source: <b>demo spectrum</b> · '+e.message}
+};
+$('saScale').onchange=$('saRef').oninput=()=>{if(live)live.cfgSA=null;render()};
+$('saRbw').onchange=()=>{if(live)live.cfgSA=null};
+function buildModes(){
+  const l=$('modeList');
+  l.innerHTML=[['vna','VNA mode (NanoVNA)'],['sa','Spectrum analyser (tinySA)'],['sg','Signal generator (tinySA)']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===curMode}">${n}</button>`).join('');
+  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();setMode(b.dataset.m)});
+}
+function setModeOld(m){
+  const toSA=m==='sa';if(toSA===saMode)return;
+  setAuto(false);
+  rng[saMode?'sa':'vna']={s:$('start').value,e:$('stop').value};   // park this mode's state
+  if(saMode){swS=sw;statS=$('status').innerHTML;limS=lim}
+  else{swV=sw;statV=$('status').innerHTML;limV=lim;plotsV={n:nPlots,sel:plotSel.slice()};trV=$('trace').value}
+  [live,devOther]=[devOther,live];
+  saMode=toSA;document.body.classList.toggle('sa',saMode);
+  lim=saMode?limS:limV;
+  const r=rng[saMode?'sa':'vna'];
+  if(r){$('start').value=r.s;$('stop').value=r.e}else fullRange();
+  stored=saMode?storedS:storedV;
+  if(saMode){$('trace').value='s21';nPlots=1;plotSel[0]='mag'}
+  else if(plotsV){$('trace').value=trV;nPlots=plotsV.n;plotsV.sel.forEach((k,i)=>plotSel[i]=k)}
+  $('nPlots').value=nPlots;buildPlots();stList();
+  sw=saMode?swS:swV;
+  $('status').innerHTML=(saMode?statS:statV)||'Source: <b>demo '+(saMode?'spectrum':'antenna')+'</b>';
+  buildModes();
+  if(saMode){if(sw)render();else saSweep();if(!live)saAutoConnect()}
+  else{if(sw)render();else sweep()}
+}
+// ---- tinySA input ports (Low / High, overlapping) and the waterfall
+function saPorts(){
+  return /ultra/i.test(limS.name)?[{n:'Low',lo:100e3,hi:800e6,c:'--t1'},{n:'High',lo:800e6,hi:5.3e9,c:'--t2'}]
+                                  :[{n:'Low',lo:100e3,hi:350e6,c:'--t1'},{n:'High',lo:240e6,hi:960e6,c:'--t2'}];
+}
+function drawPorts(x,L,R,w,T,h,B){   // coloured range bars above the plot, and the overlap shaded across it
+  const f0=sw.f[0],sp=sw.f[sw.f.length-1]-f0||1,fx=f=>L+(w-L-R)*(f-f0)/sp,P=saPorts();
+  x.save();x.font='10px "Schibsted Grotesk",sans-serif';x.textAlign='left';
+  const ov=[Math.max(P[0].lo,P[1].lo),Math.min(P[0].hi,P[1].hi)];
+  if(ov[1]>ov[0]){
+    const a=Math.max(L,fx(ov[0])),b=Math.min(w-R,fx(ov[1]));
+    if(b-a>1){
+      x.globalAlpha=.1;x.fillStyle=css('--mk');x.fillRect(a,T,b-a,h-T-B);x.globalAlpha=1;
+      x.strokeStyle=css('--mute');x.lineWidth=1;x.setLineDash([2,3]);
+      [fx(ov[0]),fx(ov[1])].forEach(X=>{if(X>L&&X<w-R){x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke()}});
+      x.setLineDash([]);x.fillStyle=css('--mute');
+      if(b-a>62){x.fillText('either port',a+4,T+11);reg(x,'either port',a+4,T+11,'left')}
+    }
+  }
+  P.forEach((p,i)=>{
+    const a=Math.max(L,fx(p.lo)),b=Math.min(w-R,fx(p.hi));if(b-a<2)return;
+    const y=2+i*10;x.globalAlpha=.9;x.fillStyle=css(p.c);x.fillRect(a,y,b-a,8);x.globalAlpha=1;
+    const t=p.n.toUpperCase()+' port · '+fmtF(p.lo)+' to '+fmtF(p.hi);
+    if(b-a>x.measureText(t).width+8){x.fillStyle=css('--bg');x.fillText(t,a+4,y+7)}
+  });
+  x.restore();
+}
+function saInfo(){
+  const e=$('saPort');if(!saMode||!sw){e.textContent='';return}
+  const a=sw.f[0],b=sw.f[sw.f.length-1],P=saPorts(),ok=P.filter(p=>a>=p.lo&&b<=p.hi);
+  const bd=$('saBand').value;if(bd!=='auto'){e.textContent='Fixed to the '+(bd==='low'?'Low':'High')+' port (static '+bd+' input mode).';return}
+  e.textContent=ok.length===1?'Use the '+ok[0].n+' port for this span.'
+    :ok.length>1?'Either port covers this span (they overlap from '+fmtF(P[1].lo)+' to '+fmtF(P[0].hi)+').'
+    :(a<P[0].lo||b>P[1].hi)?'Part of this span is outside the instrument\u2019s port ranges.'
+    :'This span crosses both ports: '+P[0].n+' up to '+fmtF(P[0].hi)+', '+P[1].n+' from '+fmtF(P[1].lo)+'. Auto mode switches between them and stitches the result, so connect an antenna to both ports (two antennas, or one through a T-piece or power divider).';
+}
+const PAL={
+  heat:[[0,[0,0,0]],[.3,[120,0,0]],[.6,[255,120,0]],[.85,[255,230,60]],[1,[255,255,255]]],
+  rainbow:[[0,[10,10,80]],[.25,[0,90,255]],[.5,[0,220,120]],[.75,[250,230,0]],[1,[255,40,0]]],
+  viridis:[[0,[68,1,84]],[.25,[59,82,139]],[.5,[33,145,140]],[.75,[94,201,98]],[1,[253,231,37]]],
+  grey:[[0,[0,0,0]],[1,[255,255,255]]]
+};
+function lut(name){
+  const st=PAL[name]||PAL.heat,out=[];
+  for(let i=0;i<256;i++){const u=i/255;let k=0;while(k<st.length-2&&u>st[k+1][0])k++;const a=st[k],b=st[k+1],q=(u-a[0])/(b[0]-a[0]);out.push(a[1].map((c,j)=>Math.round(c+(b[1][j]-c)*q)))}
+  return out;
+}
+let wfHist=[],wfKey='';
+function wfPush(f,v){   // keep up to ten minutes of sweeps; a changed span or point count starts a new history
+  const key=f[0]+'/'+f[f.length-1]+'/'+f.length,t=performance.now()/1000;
+  if(key!==wfKey){wfHist=[];wfKey=key}
+  wfHist.push({t,v:Float32Array.from(v)});
+  while(wfHist.length&&t-wfHist[0].t>600)wfHist.shift();
+  if(wfHist.length>3000)wfHist.splice(0,wfHist.length-3000);
+}
+function drawWf(){
+  if(!saMode)return;
+  const on=$('wfOn').checked;$('wfCtl').style.display=on?'':'none';$('wf').style.display=on?'':'none';
+  if(!on||!sw)return;
+  const cv=$('wf'),span=+$('wfSpan').value,T=6,B=24,PX=4;   // fixed 4 pixels per second: a longer span just makes the display taller
+  cv.style.height=(T+B+Math.round(span*PX))+'px';
+  const {x,w,h}=setup(cv),L=44,R=10,H=Math.floor(h-T-B),W=w-L-R,top=$('wfDir').value==='top';
+  const auto=$('wfAuto').checked;
+  if(auto){$('wfMax').value=+$('saRef').value||0;$('wfMin').value=(+$('wfMax').value)-10*(+$('saScale').value||10)}
+  $('wfMin').disabled=$('wfMax').disabled=auto;
+  let lo=+$('wfMin').value,hi=+$('wfMax').value;if(hi<=lo)hi=lo+1;
+  const pal=lut($('wfPal').value);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';
+  x.fillStyle=css('--bg');x.fillRect(L,T,W,H);
+  const n=wfHist.length?wfHist[wfHist.length-1].v.length:0;
+  if(n&&H>1){
+    const off=document.createElement('canvas');off.width=n;off.height=H;
+    const og=off.getContext('2d'),img=og.createImageData(n,H),anchor=wfHist[wfHist.length-1].t;
+    for(let y=0;y<H;y++){
+      const t=anchor-(top?y:H-1-y)/(H-1)*span;   // newest sweep at the chosen edge, older ones further in
+      let a=0,b=wfHist.length-1,idx=-1;while(a<=b){const m=(a+b)>>1;if(wfHist[m].t<=t){idx=m;a=m+1}else b=m-1}
+      if(idx<0)continue;
+      const v=wfHist[idx].v;
+      for(let i=0;i<n;i++){const c=pal[Math.round(Math.max(0,Math.min(1,(v[i]-lo)/(hi-lo)))*255)],p=(y*n+i)*4;img.data[p]=c[0];img.data[p+1]=c[1];img.data[p+2]=c[2];img.data[p+3]=255}
+    }
+    og.putImageData(img,0,0);x.imageSmoothingEnabled=false;x.drawImage(off,0,0,n,H,L,T,W,H);
+    x.save();x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
+    mks.forEach((k,i)=>{if(!k.show)return;const X=L+W*k.idx/Math.max(1,n-1);x.setLineDash(i===act?[]:[3,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,T+H);x.stroke()});
+    x.restore();
+  }
+  x.strokeStyle=css('--line');x.lineWidth=1;x.strokeRect(L+.5,T+.5,W-1,H-1);
+  x.fillStyle=css('--mute');x.textAlign='right';
+  const lab=s=>s>=60?s/60+' min':s+' s';
+  x.fillText('now',L-6,top?T+10:T+H-2);x.fillText('-'+lab(span),L-6,top?T+H-2:T+10);
+  const cb=document.createElement('canvas');cb.width=256;cb.height=1;const cg=cb.getContext('2d');
+  pal.forEach((c,i)=>{cg.fillStyle='rgb('+c.join(',')+')';cg.fillRect(i,0,1,1)});
+  x.imageSmoothingEnabled=false;x.drawImage(cb,0,0,256,1,L,T+H+5,W,6);
+  x.textAlign='left';x.fillText(lo+' dBm',L,h-3);x.textAlign='right';x.fillText(hi+' dBm',L+W,h-3);
+}
+['wfOn','wfDir','wfSpan','wfPal','wfAuto','wfMin','wfMax'].forEach(id=>{$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+$('wfClr').onclick=()=>{wfHist=[];render()};
+// ---- operating modes: VNA, spectrum analyser (SA), signal generator (SG).
+// One tinySA can serve both tinySA roles (switching between them); two tinySAs can serve them at the same time.
+let curMode='vna',sgMode=false,statG='',tsUltra=false,sgOutOn=false,sgSweepOn=false;
+const devs={vna:null,sa:null,sg:null};
+function saLim(){const P=saPorts(),b=$('saBand').value;lim={lo:b==='high'?P[1].lo:P[0].lo,hi:b==='low'?P[0].hi:P[1].hi,name:limS.name}}
+$('saBand').onchange=()=>{saLim();clampRange();if(live)live.cfgSA=null;render()};
+async function withDev(fn){   // device commands wait for any sweep in progress
+  if(!live)return;
+  while(busy)await wait(50);
+  busy=true;try{await fn()}catch(e){$('sgMsg').textContent='Device error: '+e.message}finally{busy=false}
+}
+
+// ---- spectrum-analyser trace options: max hold and min hold are extra dashed traces, averaging replaces the live trace
+let saHold={max:false,min:false,avg:false},saMaxA=null,saMinA=null,saAvgBuf=[],saKey='';   // saHold stays false now: a held trace is the displayed trace itself
+let saTrMode='live',saAcc=null,saRaw=null;
+const HOLD={max:'#ff2d2d',min:'#18c7ff'};   // chosen to stay clear of the stored-trace palette; also dashed
+function saProcess(f,v){
+  const key=f[0]+'/'+f[f.length-1]+'/'+f.length;
+  if(key!==saKey){saKey=key;saAcc=null;saAvgBuf=[]}
+  if(saTrMode==='max'||saTrMode==='min'){   // in a hold mode the displayed trace IS the held trace; the live sweep is not shown
+    if(!saAcc)saAcc=v.slice();else v.forEach((d,i)=>{if(saTrMode==='max'?d>saAcc[i]:d<saAcc[i])saAcc[i]=d});
+    return saAcc.slice();
+  }
+  if(saTrMode!=='avg'){saAvgBuf=[];return v}
+  saAvgBuf.push(v.slice());const N=+$('saAvgN').value;while(saAvgBuf.length>N)saAvgBuf.shift();
+  return v.map((_,i)=>10*Math.log10(saAvgBuf.reduce((s,r)=>s+10**(r[i]/10),0)/saAvgBuf.length));   // power average
+}
+function saTraceUI(){[['Clr','live'],['Max','max'],['Min','min'],['Avg','avg']].forEach(([n,m])=>$('sa'+n).setAttribute('aria-pressed',saTrMode===m))}
+function saSetTr(m){   // one mode at a time; pressing the active hold mode again restarts it
+  saTrMode=m;saAcc=null;saAvgBuf=[];saTraceUI();
+  if(saRaw)setSA(saRaw.f,saRaw.v,true);else render();
+}
+$('saMax').onclick=()=>saSetTr('max');$('saMin').onclick=()=>saSetTr('min');$('saAvg').onclick=()=>saSetTr('avg');$('saClr').onclick=()=>saSetTr('live');
+$('saAvgN').onchange=()=>{saAvgBuf=[]};
+saTraceUI();
+function holdAt(st,a,f){   // value of a stored hold trace at frequency f (linear interpolation)
+  const F=st.f;if(!a||f<F[0]||f>F[F.length-1])return null;
+  let k=0;while(k<F.length-2&&F[k+1]<f)k++;
+  return a[k]+(a[k+1]-a[k])*((f-F[k])/((F[k+1]-F[k])||1));
+}
+function holdText(i){   // max/min hold values at a marker, when those traces are active
+  if(!saMode)return '';
+  const p=[];
+  if(saHold.max&&saMaxA&&saMaxA.length===sw.f.length)p.push('Max '+saMaxA[i].toFixed(1));
+  if(saHold.min&&saMinA&&saMinA.length===sw.f.length)p.push('Min '+saMinA[i].toFixed(1));
+  return p.length?p.join(' · ')+' dBm':'';
+}
+function drawHolds(x,px,py,L,R,T,B,w,h){
+  const list=[['max',saMaxA,'Max hold'],['min',saMinA,'Min hold']].filter(a=>saHold[a[0]]&&a[1]&&a[1].length===sw.f.length);
+  if(!list.length)return;
+  x.save();x.beginPath();x.rect(L,T,w-L-R,h-T-B);x.clip();x.lineWidth=1.6;x.setLineDash([6,3]);
+  list.forEach(([k,a])=>{x.strokeStyle=HOLD[k];x.beginPath();a.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke()});
+  x.restore();
+  const base=visStored().length;x.textAlign='left';
+  list.forEach(([k,a,n],r)=>{x.fillStyle=HOLD[k];x.fillText(n,L+8,T+14+(base+r)*13);reg(x,n,L+8,T+14+(base+r)*13,'left')});
+}
+
+// ---- signal generator (tinySA low/high output). Frequency picks the port; the level limits depend on the port.
+function sgLim(b){
+  const m4=[['off','Off'],['am','AM'],['nfm','Narrow FM'],['wfm','Wide FM']],m3=[['off','Off'],['nfm','Narrow FM'],['wfm','Wide FM']],mu=[['off','Off'],['am','AM'],['fm','FM']];
+  if(tsUltra)return b==='low'?{f0:100e3,f1:800e6,l0:-104,l1:-16,wave:'sine wave',mods:mu,mf:[50,5000]}:{f0:800e6,f1:4.4e9,l0:-104,l1:-16,wave:'square wave',mods:mu,mf:[50,5000]};
+  return b==='low'?{f0:100e3,f1:350e6,l0:-76,l1:-7,wave:'sine wave',mods:m4,mf:[50,5000]}:{f0:240e6,f1:960e6,l0:-38,l1:9,wave:'square wave',mods:m3,mf:[50,6000]};
+}
+const sgBandFor=f=>f<=(tsUltra?800e6:350e6)?'low':'high';   // in the overlap the low (sine) output is used
+function besselJ(n,x){let f=1;for(let i=2;i<=n;i++)f*=i;let t=Math.pow(x/2,n)/f,s=t;for(let k=1;k<40;k++){t*=-(x/2)*(x/2)/(k*(k+n));s+=t}return s}
+function sgLines(){   // [offset Hz, dB relative to the unmodulated carrier]
+  const m=$('sgMod').value,fm=+$('sgModF').value||1000,L=[[0,0]];
+  if(m==='am'){const d=(tsUltra?+$('sgDepth').value:30)/100,sb=20*Math.log10(d/2);L.push([fm,sb],[-fm,sb])}
+  else if(m==='nfm'||m==='wfm'||m==='fm'){
+    const dev=tsUltra?(+$('sgDev').value||5)*1e3:(m==='nfm'?4e3:75e3),beta=dev/fm;L.length=0;
+    for(let n=-6;n<=6;n++){const a=20*Math.log10(Math.max(Math.abs(besselJ(Math.abs(n),beta)),1e-9));if(a>-70)L.push([n*fm,a])}
+  }
+  return L;
+}
+function updSG(){
+  const fi=$('sgFreq'),fMax=sgLim('high').f1/1e6;fi.min=.1;fi.max=fMax;
+  const f=Math.min(fMax,Math.max(.1,+fi.value||.1));fi.value=+f.toFixed(6);
+  const band=sgBandFor(f*1e6),B=sgLim(band),li=$('sgLevel');li.min=B.l0;li.max=B.l1;
+  const want=Math.round(+li.value||0),lv=Math.min(B.l1,Math.max(B.l0,want));li.value=lv;
+  const note=lv!==want?' Level limited to '+lv+' dBm on this port.':'';
+  $('sgBandTxt').textContent='Port: '+(band==='low'?'Low':'High')+' (automatic) · '+B.wave+' · '+fmtF(B.f0)+' to '+fmtF(B.f1)+' · level '+B.l0+' to '+B.l1+' dBm';
+  const ms=$('sgMod'),cur=ms.value;ms.innerHTML=B.mods.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');ms.value=B.mods.some(a=>a[0]===cur)?cur:'off';if(sgSweepOn)ms.value='off';ms.disabled=sgSweepOn;   // a sweep replaces modulation
+  const m=ms.value;
+  $('sgModFL').style.display=m==='off'?'none':'';$('sgDepthL').style.display=m==='am'&&tsUltra?'':'none';$('sgDevL').style.display=(m==='nfm'||m==='wfm'||m==='fm')&&tsUltra?'':'none';
+  const mf=$('sgModF');mf.min=B.mf[0];mf.max=B.mf[1];mf.value=Math.min(B.mf[1],Math.max(B.mf[0],+mf.value||1000));
+  {   // output sweep: span, time and points; the span is kept inside the port's range
+    const sp=$('sgSpan'),spMax=Math.max(.001,+(2*Math.min(f*1e6-B.f0,B.f1-f*1e6)/1e6).toFixed(6));
+    sp.min=.001;sp.max=spMax;let s=Math.max(.001,+sp.value||1);
+    if(s>spMax){s=spMax;if(sgSweepOn)$('sgMsg').textContent='Span limited so the sweep stays on this port.'}
+    sp.value=+s.toFixed(6);
+    const tm=$('sgTime');tm.min=.1;tm.max=600;tm.value=Math.min(600,Math.max(.1,+tm.value||5));
+    ['sgSpanL','sgTimeL','sgPtsL'].forEach(id=>$(id).style.display=sgSweepOn?'':'none');
+    $('sgSweepBtn').setAttribute('aria-pressed',sgSweepOn);$('sgSweepBtn').textContent=sgSweepOn?'Sweep on':'Sweep off';
+  }
+  $('sgBtn').textContent=sgOutOn?'Output on':'Output off';$('sgBtn').setAttribute('aria-pressed',sgOutOn);
+  if(note)$('sgMsg').textContent=note.trim();
+}
+async function sgApply(){   // send the whole generator setup, then switch the output on or off
+  const f=+$('sgFreq').value,band=sgBandFor(f*1e6),m=$('sgMod').value,note=[];
+  const run=async c=>{const r=await shell(c);if(r.length)note.push(c+': '+r.join(' '))};
+  await saSetMode(band+' output');
+  await run('level '+$('sgLevel').value);
+  if(sgSweepOn){   // slow output sweep over a span (this replaces modulation)
+    const c=Math.round(f*1e6),sp=Math.round((+$('sgSpan').value||1)*1e6);
+    await run('modulation off');await run('levelchange 0');
+    await run('sweep '+(c-Math.round(sp/2))+' '+(c+Math.round(sp/2))+' '+$('sgPts').value);
+    await run('sweep center '+c);await run('sweep span '+sp);
+    await run('sweeptime '+$('sgTime').value);live.sgSwept=true;
+  }else{
+    if(live.sgSwept){await run('sweep cw '+Math.round(f*1e6));live.sgSwept=false}
+    await run('freq '+Math.round(f*1e6));
+    await run('modulation '+m);
+  }
+  if(!sgSweepOn&&m!=='off'){
+    await run('modulation freq '+$('sgModF').value);
+    if(m==='am'&&tsUltra)await run('modulation depth '+$('sgDepth').value);
+    if((m==='nfm'||m==='wfm'||m==='fm')&&tsUltra)await run('modulation deviation '+Math.round(+$('sgDev').value*1e3));
+  }
+  await run('output '+(sgOutOn?'on':'off'));
+  $('sgMsg').textContent=note.length?'Device replied: '+note.join(' | '):(sgOutOn?'Output on.':'Output off.');
+}
+function drawSG(){
+  const cv=$('pc0');if(!cv)return;
+  cv.className='pc';cv.style.boxShadow='';$('pt0').textContent='Signal generator output';
+  const {x,w,h}=setup(cv),f=(+$('sgFreq').value||0)*1e6,lv=+$('sgLevel').value||0,Ls=sgLines(),fm=+$('sgModF').value||1000;
+  const sw0=sgSweepOn?(+$('sgSpan').value||1)*1e6:0,mo=sgSweepOn?sw0/2:Math.max(5e3,...Ls.map(a=>Math.abs(a[0]))),span=mo*2.5,L0=44,R0=10,T=34,B=24;
+  const top=Math.ceil((lv+10)/10)*10,bot=top-100,px=o=>L0+(w-L0-R0)*(.5+o/span),py=v=>T+(h-T-B)*(top-Math.max(bot,Math.min(top,v)))/(top-bot);
+  const on=sgOutOn&&!!live,F='"Schibsted Grotesk",sans-serif';
+  x.clearRect(0,0,w,h);x.font='11px '+F;x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.lineWidth=1;x.textAlign='right';
+  for(let v=top;v>=bot;v-=10){const y=py(v);x.beginPath();x.moveTo(L0,y);x.lineTo(w-R0,y);x.stroke();x.fillText(v,L0-6,y+4)}
+  x.textAlign='center';[-.5,0,.5].forEach(t=>x.fillText(+((f+t*span)/1e6).toFixed(4)+' MHz',px(t*span),h-6));
+  x.save();x.strokeStyle=on?css('--t1'):css('--mute');x.lineWidth=2.5;x.setLineDash(on?[]:[5,4]);
+  if(sgSweepOn){   // a swept output: a level bar across the span, with a tick per sweep point
+    const y=py(lv),n=+$('sgPts').value;x.beginPath();x.moveTo(px(-mo),y);x.lineTo(px(mo),y);x.stroke();x.lineWidth=1.5;
+    for(let i=0;i<n&&n<=101;i++){const X=px(-mo+2*mo*i/Math.max(1,n-1));x.beginPath();x.moveTo(X,y-5);x.lineTo(X,y+5);x.stroke()}
+  }else Ls.forEach(([o,d])=>{x.beginPath();x.moveTo(px(o),py(bot));x.lineTo(px(o),py(lv+d));x.stroke()});x.restore();
+  x.fillStyle=css('--ink');x.textAlign='center';
+  Ls.forEach(([o,d])=>{if(Math.abs(o)<=fm*1.01){const t=o===0?lv+' dBm':(o>0?'+':'')+(+(o/1e3).toFixed(2))+' kHz';x.fillText(t,px(o),Math.max(T+10,py(lv+d)-6))}});
+  x.textAlign='left';x.font='600 13px '+F;x.fillStyle=css('--ink');
+  const mod=$('sgMod').value;x.fillText($('sgBandTxt').textContent.split(' · ').slice(0,2).join(' · ')+(sgSweepOn?' · sweep '+$('sgSpan').value+' MHz in '+$('sgTime').value+' s, '+$('sgPts').value+' points':mod!=='off'?' · '+$('sgMod').selectedOptions[0].text+' at '+$('sgModF').value+' Hz':' · unmodulated'),L0,16);
+  x.textAlign='right';x.fillStyle=on?css('--ok'):css('--mute');x.fillText(on?'OUTPUT ON':live?'OUTPUT OFF':'NO TINYSA CONNECTED',w-R0,16);
+  x.font='11px '+F;x.fillStyle=css('--mute');x.textAlign='left';x.fillText('Spectrum shown is the expected output (carrier'+(mod!=='off'?' and sidebands':'')+'), not a measurement.',L0,30);
+}
+['sgFreq','sgLevel','sgMod','sgModF','sgDepth','sgDev','sgSpan','sgTime','sgPts'].forEach(id=>$(id).addEventListener('change',()=>{updSG();if(sgOutOn)withDev(sgApply);render()}));
+$('sgSweepBtn').onclick=()=>{sgSweepOn=!sgSweepOn;updSG();if(sgOutOn)withDev(sgApply);render()};
+$('sgBtn').onclick=()=>{
+  if(!live){$('sgMsg').textContent='No tinySA is connected. Press Connect tinySA.';return}
+  sgOutOn=!sgOutOn;updSG();withDev(sgApply);render();
+};
+
+// ---- tinySA connections for the two roles
+async function openTS(p,role){
+  try{
+    await p.open({baudRate:115200});
+    live={w:p.writable.getWriter(),r:p.readable.getReader(),buf:new Uint8Array(0),mode:'sa',port:p};pump();
+    await send([0x0d]);await wait(150);
+    const ver=(await shell('version')).join(' ');
+    if(!/tinysa/i.test(ver))throw new Error('this device is not a tinySA'+(ver?' ('+ver+')':''));
+    tsUltra=/tinysa4|ultra/i.test(ver);const nm=tsUltra?'tinySA Ultra':'tinySA';live.name=nm;devs[role]=live;
+    $('status').innerHTML='Source: <b>'+nm+'</b> · '+ver;
+    if(role==='sa'){setLimitsSA({lo:100e3,hi:tsUltra?5.3e9:960e6,name:nm});await saSweepDevice()}
+    else{limS={...limS,name:nm};updSG();render()}
+  }catch(e){
+    try{if(live){try{await live.r.cancel()}catch(_){}live.r.releaseLock();live.w.releaseLock()}await p.close()}catch(_){}
+    live=null;devs[role]=null;$('status').innerHTML='Source: <b>'+(role==='sa'?'demo spectrum':'no tinySA connected')+'</b> · '+e.message;
+    if(role==='sg')render();
+  }
+}
+function tsShare(role){   // only one tinySA: both roles use it, one at a time
+  const other=devs[role==='sa'?'sg':'sa'];if(!other||!other.port)return false;
+  live=devs[role]=other;if(role==='sa')live.cfgSA=null;
+  $('status').innerHTML='Source: <b>'+(other.name||'tinySA')+'</b> · the only tinySA, shared by the analyser and the generator';
+  if(role==='sa'){sgOutOn=false;saSweep()}else{updSG();render()}
+  return true;
+}
+async function tsConnect(role){   // connect to a tinySA this page may already use; ask when several are available
+  if(live||!('serial' in navigator))return;
+  const other=devs[role==='sa'?'sg':'sa'],vnaP=devs.vna&&devs.vna.port;
+  try{
+    let ports=(await navigator.serial.getPorts()).filter(q=>q!==vnaP&&!(other&&other.port===q));
+    if(ports.length>1){
+      $('status').textContent='Source: checking serial devices…';
+      const ks=[];for(const q of ports)ks.push(await probe(q));
+      ports=ports.filter((_,i)=>ks[i]==='tinysa');
+    }
+    if(!ports.length){if(!tsShare(role))$('status').innerHTML='Source: <b>'+(role==='sa'?'demo spectrum':'no tinySA connected')+'</b> · no tinySA found; press Connect tinySA';return}
+    const p=ports.length>1?await pickPort(ports,ports.map((_,i)=>'tinySA '+(i+1))):ports[0];
+    if(p)await openTS(p,role);
+    if(!live)tsShare(role);
+  }catch(e){}
+}
+async function connectTS(role){
+  const p=await navigator.serial.requestPort(),other=devs[role==='sa'?'sg':'sa'];
+  if(live)return;
+  if(other&&other.port===p){tsShare(role);return}
+  await openTS(p,role);
+}
+$('sgConn').onclick=async()=>{
+  try{
+    if(!('serial' in navigator))throw new Error('Web Serial needs Chrome or Edge, and a page you open directly');
+    await connectTS('sg');
+  }catch(e){$('sgMsg').textContent=e.message}
+};
+function setMode(m){
+  if(m===curMode)return;
+  setAuto(false);
+  rng[curMode]={s:$('start').value,e:$('stop').value};   // park the state of the mode we leave
+  if(curMode==='sa'){swS=sw;statS=$('status').innerHTML;limS=lim}
+  else if(curMode==='vna'){swV=sw;statV=$('status').innerHTML;limV=lim;plotsV={n:nPlots,sel:plotSel.slice()};trV=$('trace').value}
+  else statG=$('status').innerHTML;
+  devs[curMode]=live;
+  curMode=m;saMode=m==='sa';sgMode=m==='sg';
+  document.body.classList.toggle('sa',saMode);document.body.classList.toggle('sg',sgMode);
+  live=devs[m];
+  if(m==='vna'){
+    lim=limV;const r=rng.vna;if(r){$('start').value=r.s;$('stop').value=r.e}
+    stored=storedV;if(plotsV){$('trace').value=trV;nPlots=plotsV.n;plotsV.sel.forEach((k,i)=>plotSel[i]=k)}
+    sw=swV;
+  }else if(m==='sa'){
+    lim=limS;const r=rng.sa;if(r){$('start').value=r.s;$('stop').value=r.e}else fullRange();
+    stored=storedS;$('trace').value='s21';nPlots=1;plotSel[0]='mag';
+    sw=swS;if(live&&devs.sg===live){sgOutOn=false;live.cfgSA=null}   // a shared tinySA stops generating when it measures
+  }else{
+    nPlots=1;plotSel[0]='mag';
+    sw=swS||{f:[1,2],g:[[1,0],[1,0]],t:[[1,0],[1,0]],s21:[0,0]};   // placeholder so the plot area redraws
+  }
+  $('nPlots').value=nPlots;buildPlots();stList();
+  $('status').innerHTML=(m==='vna'?statV:m==='sa'?statS:statG)||'Source: <b>'+(m==='vna'?'demo antenna':m==='sa'?'demo spectrum':'no tinySA connected')+'</b>';
+  buildModes();
+  if(m==='vna'){if(sw)render();else sweep()}
+  else if(m==='sa'){if(swS)render();else saSweep();if(!live)tsConnect('sa')}
+  else{updSG();render();if(!live)tsConnect('sg')}
+}
+
+// ---- marker bandwidth tool: from the local peak or dip where the active marker sits, the points either side where the
+// displayed trace has fallen (from a peak) or risen (from a dip) by the chosen level, 3 dB by default
+var bw3On=false;
+function bw3(){
+  if(!bw3On||!sw)return null;
+  const N=sw.f.length,y=sw.f.map((_,i)=>mkY(i)),L=Math.max(.1,+$('mkBwL').value||3),c=mks[act].idx,k=Math.max(2,Math.round(N/100));
+  // Slide up to the local top and down to the local bottom, moving each time to the best point within k points so that
+  // small noise ripples don't stop it; the marker belongs to whichever of the two it reaches sooner (a peak or a dip)
+  const go=s=>{let p=c;for(let n=0;n<N;n++){let b=p;for(let j=Math.max(0,p-k);j<=Math.min(N-1,p+k);j++)if(s*y[j]>s*y[b])b=j;if(b===p)break;p=b}return p};
+  const up=go(1),dn=go(-1),end=i=>i===0||i===N-1,du=Math.abs(up-c)+(end(up)&&!end(dn)?N:0),dd=Math.abs(dn-c)+(end(dn)&&!end(up)?N:0);   // the end of the sweep is no real peak or dip
+  const s=du<dd||(du===dd&&y[up]-y[c]>=y[c]-y[dn])?1:-1,p=s>0?up:dn;
+  const lvl=y[p]-s*L,z=i=>s*(y[i]-lvl),F=sw.f,cr=(u,v)=>F[u]+(F[v]-F[u])*(z(u)/((z(u)-z(v))||1));
+  let a=p,b=p;while(a>0&&z(a)>0)a--;while(b<N-1&&z(b)>0)b++;
+  return {p,s,L,lvl,y0:y[p],f0:F[p],lo:z(a)<=0?cr(a+1,a):null,hi:z(b)<=0?cr(b-1,b):null};
+}
+const bwF=v=>v==null?'beyond the sweep':Math.abs(v)>=1e9?+(v/1e9).toFixed(6)+' GHz':Math.abs(v)>=1e6?+(v/1e6).toFixed(4)+' MHz':+(v/1e3).toFixed(3)+' kHz';
+function bw3Msg(){
+  const m=$('mkBwMsg'),r=bw3();m.hidden=!r;if(!r)return;
+  if(r.none){m.textContent='Bandwidth: no peak or trough stands out by '+r.L+' dB on this trace.';return}
+  const u=saMode?' dBm':' dB',k=r.s>0?'peak':'dip',bw=r.lo!=null&&r.hi!=null?r.hi-r.lo:null;
+  m.textContent=`Bandwidth at ${r.s>0?'−':'+'}${r.L} dB from the ${k} at ${bwF(r.f0)} (${r.y0.toFixed(2)}${u}): `+(bw!=null?`${bwF(bw)}, from ${bwF(r.lo)} to ${bwF(r.hi)}, centre ${bwF((r.lo+r.hi)/2)}, Q ${((r.lo+r.hi)/2/bw).toFixed(1)}.`:`lower edge ${bwF(r.lo)}, upper edge ${bwF(r.hi)}.`);
+}
+function bwTable(){
+  const r=bw3();if(!r||r.none)return '';
+  const fm=v=>v==null?'beyond sweep':(v/1e6).toFixed(4),bw=r.lo!=null&&r.hi!=null?r.hi-r.lo:null,c=bw!=null?(r.lo+r.hi)/2:null;
+  return `<table class="mt" style="margin-top:8px"><thead><tr><th>Bandwidth (${r.s>0?'−':'+'}${r.L} dB)</th><th>${r.s>0?'Peak':'Dip'} (MHz)</th><th>Level</th><th>Lower (MHz)</th><th>Upper (MHz)</th><th>Width (MHz)</th><th>Centre (MHz)</th><th>Q</th></tr></thead><tbody><tr><td>${r.s>0?'From peak':'From dip'}</td><td>${(r.f0/1e6).toFixed(4)}</td><td>${r.y0.toFixed(2)}${saMode?' dBm':' dB'}</td><td>${fm(r.lo)}</td><td>${fm(r.hi)}</td><td>${bw!=null?(bw/1e6).toFixed(4):'–'}</td><td>${c!=null?(c/1e6).toFixed(4):'–'}</td><td>${bw!=null?(c/bw).toFixed(1):'–'}</td></tr></tbody></table>`;
+}
+function drawBw3(x,L,R,T,B,w,h,py){
+  const r=bw3();if(!r||r.none)return;
+  const F=sw.f,f0=F[0],sp=F[F.length-1]-f0||1,fx=f=>L+(w-L-R)*(f-f0)/sp,box={l:L,t:T,r:w-R,b:h-B};
+  const Y=py(r.lvl),xa=r.lo!=null?fx(r.lo):L,xb=r.hi!=null?fx(r.hi):w-R;
+  x.save();x.strokeStyle=css('--mk');x.fillStyle=css('--mk');x.lineWidth=1;x.setLineDash([2,3]);
+  x.beginPath();x.moveTo(xa,Y);x.lineTo(xb,Y);x.stroke();
+  [r.lo,r.hi].forEach(f=>{if(f==null)return;const X=fx(f);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();
+    x.setLineDash([]);x.beginPath();x.moveTo(X-4,Y-4);x.lineTo(X+4,Y+4);x.moveTo(X-4,Y+4);x.lineTo(X+4,Y-4);x.stroke();x.setLineDash([2,3])});
+  x.setLineDash([]);x.font='11px "Schibsted Grotesk",sans-serif';
+  placeText(x,r.lo!=null&&r.hi!=null?'BW '+bwF(r.hi-r.lo):'BW: an edge is beyond the sweep',(xa+xb)/2,Y,box,6);
+  x.restore();
+}
+$('mkBw').onclick=()=>{bw3On=!bw3On;$('mkBw').setAttribute('aria-pressed',bw3On);render()};
+$('mkBwL').oninput=render;
+
+// ---- channel marker: lower and upper edges, with centre, span and integrated channel power
+function chInfo(){
+  if(!saMode||!$('chOn').checked||!sw)return null;
+  let a=+$('chLo').value,b=+$('chHi').value;
+  if(!(a>0&&b>0)||a===b)return null;
+  if(a>b)[a,b]=[b,a];
+  const lo=a*1e6,hi=b*1e6,c={lo,hi,centre:(lo+hi)/2,span:hi-lo,power:null,auto:false};
+  if(saMode){   // sum the power (mW) of the bins inside the channel, each weighted by its width over the RBW
+    const F=sw.f,N=F.length,rb=$('saRbw').value==='auto'?0:+$('saRbw').value*1e3;let P=0,n=0;
+    c.auto=!rb;
+    for(let i=0;i<N;i++){
+      if(F[i]<lo||F[i]>hi)continue;
+      const wd=(F[Math.min(N-1,i+1)]-F[Math.max(0,i-1)])/(i===0||i===N-1?1:2)||0;
+      P+=10**(sw.s21[i]/10)*wd/(rb||wd);n++;
+    }
+    if(n)c.power=10*Math.log10(P);
+  }
+  return c;
+}
+function chTable(){
+  const c=chInfo();if(!c)return '';
+  const fm=v=>(v/1e6).toFixed(4),pw=c.power==null?'\u2013':c.power.toFixed(2)+' dBm'+(c.auto?' (RBW auto: bin spacing assumed)':'');
+  return `<table class="mt" style="margin-top:8px"><thead><tr><th>Channel</th><th>Lower (MHz)</th><th>Upper (MHz)</th><th>Centre (MHz)</th><th>Span (MHz)</th><th>Integrated power</th></tr></thead><tbody><tr><td>Ch</td><td>${fm(c.lo)}</td><td>${fm(c.hi)}</td><td>${fm(c.centre)}</td><td>${fm(c.span)}</td><td>${pw}</td></tr></tbody></table>`;
+}
+function drawChannel(x,L,R,T,B,w,h){
+  const c=chInfo();if(!c)return;
+  const f0=sw.f[0],sp=sw.f[sw.f.length-1]-f0||1,fx=f=>L+(w-L-R)*(f-f0)/sp,cl=X=>Math.max(L,Math.min(w-R,X));
+  const a=cl(fx(c.lo)),b=cl(fx(c.hi));if(b-a<1)return;
+  x.save();x.globalAlpha=.14;x.fillStyle=css('--t1');x.fillRect(a,T,b-a,h-T-B);
+  x.globalAlpha=.9;x.strokeStyle=css('--t1');x.lineWidth=1;x.setLineDash([5,3]);
+  [fx(c.lo),fx(c.hi)].forEach(X=>{if(X>=L&&X<=w-R){x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke()}});
+  x.restore();
+  x.fillStyle=css('--ink');
+  placeText(x,'Channel '+(c.span/1e6).toFixed(3)+' MHz'+(c.power!=null?', '+c.power.toFixed(1)+' dBm':''),(a+b)/2,T+14,{l:L,t:T,r:w-R,b:h-B},4);
+}
+$('chOn').onchange=()=>{
+  if($('chOn').checked&&sw&&!(+$('chLo').value>0&&+$('chHi').value>0)){   // first use: a channel around the active marker
+    const F=sw.f,s=(F[F.length-1]-F[0])/10,m=F[mks[act].idx];
+    $('chLo').value=+Math.max(F[0],m-s/2).toFixed(6)/1e6||0;$('chHi').value=+Math.min(F[F.length-1],m+s/2).toFixed(6)/1e6||0;
+  }
+  render();
+};
+$('chLo').onchange=$('chHi').onchange=render;
+$('chSetLo').onclick=()=>{if(!sw)return;$('chLo').value=+(sw.f[mks[act].idx]/1e6).toFixed(6);$('chOn').checked=true;render()};
+$('chSetHi').onclick=()=>{if(!sw)return;$('chHi').value=+(sw.f[mks[act].idx]/1e6).toFixed(6);$('chOn').checked=true;render()};
+
+buildModes();
+
+// ---- frequency limits per model (conservative documented ranges; sources disagree on some models)
+let lim={lo:50e3,hi:900e6,name:'demo'};
+const fmtF=f=>f>=1e9?f/1e9+' GHz':f>=1e6?f/1e6+' MHz':f/1e3+' kHz';
+function modelLimits(t){
+  if(/H4/i.test(t))return {lo:50e3,hi:1.5e9,name:'NanoVNA-H4'};
+  if(/F.{0,3}V2/i.test(t))return {lo:50e3,hi:3e9,name:'NanoVNA-F V2'};
+  if(/-F/i.test(t))return {lo:50e3,hi:1e9,name:'NanoVNA-F'};
+  if(/-H/i.test(t))return {lo:50e3,hi:900e6,name:'NanoVNA-H'};
+  return {lo:50e3,hi:900e6,name:'model not recognised, range assumed'};
+}
+let rngC={s:300,e:600};   // the last committed frequency range (MHz); sweeps use this, never half-typed text
+function clampRange(commit){
+  const act=document.activeElement;if(commit!==true&&(act===$('start')||act===$('stop')))return;   // never rewrite a field the user is typing in
+  const lo=lim.lo/1e6, hi=lim.hi/1e6, span=(hi-lo)/100;
+  let a=+$('start').value, b=+$('stop').value;
+  const a0=a,b0=b;
+  a=Math.min(Math.max(a,lo),hi);b=Math.min(Math.max(b,lo),hi);
+  if(b<=a){b=Math.min(a+span,hi);if(b<=a)a=b-span}
+  $('start').value=+a.toFixed(6);$('stop').value=+b.toFixed(6);rngC={s:a,e:b};
+  [$('start'),$('stop')].forEach(i=>{i.min=lo;i.max=hi});
+  $('range').textContent='Range: '+fmtF(lim.lo)+' to '+fmtF(lim.hi)+' ('+lim.name+')'+((a!==a0||b!==b0)?' \u00b7 adjusted to fit':'');
+}
+function setLimits(l){lim=l;$('start').value=+(l.lo/1e6).toFixed(6);$('stop').value=+(l.hi/1e6).toFixed(6);clampRange()}   // on connect: sweep the device's full range
+$('start').onchange=$('stop').onchange=()=>clampRange(true);
+
+const updTot=()=>{$('totPts').textContent='= '+(+$('pts').value*+$('segs').value)+' points total'};
+$('pts').onchange=$('segs').onchange=updTot;
+function sweep(){
+  clampRange();updTot();
+  if(saMode)return saSweep();
+  if(live)return fromDevice();
+  ingest(demo(rngC.s*1e6,rngC.e*1e6,+$('pts').value*+$('segs').value));
+}
+
+// ---- real NanoVNA V2 over Web Serial: binary protocol from UG1101 appendix II (NanoVNA-QT's device)
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const send=a=>live.w.write(Uint8Array.from(a));
+function pump(){(async()=>{try{for(;;){const {value,done}=await live.r.read();if(done)break;
+  const b=new Uint8Array(live.buf.length+value.length);b.set(live.buf);b.set(value,live.buf.length);live.buf=b}}catch(e){}})()}
+async function readN(n,ms=1500){
+  const t=Date.now();
+  while(live.buf.length<n){if(Date.now()-t>ms)throw new Error('Timed out waiting for device');await wait(5)}
+  const out=live.buf.slice(0,n);live.buf=live.buf.slice(n);return out;
+}
+// original NanoVNA / -H / -F: text shell, replies end with the prompt "ch> "
+async function shell(c,ms=4000){
+  live.buf=new Uint8Array(0);
+  await send([...new TextEncoder().encode(c+'\r')]);
+  const t=Date.now();let s='';
+  while(Date.now()-t<ms){await wait(30);s=new TextDecoder().decode(live.buf);if(s.includes('ch> '))break}
+  live.buf=new Uint8Array(0);
+  return s.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&l!==c&&!l.startsWith('ch>'));
+}
+function u64(v){const o=[];let b=BigInt(Math.round(v));for(let i=0;i<8;i++){o.push(Number(b&0xffn));b>>=8n}return o}
+// reads one sub-sweep of n points starting at f0; multi = stitched mode, so always reconfigure the device
+async function readSeg(f0,step,n,multi){
+  {
+    const key=multi?f0+'/'+step+'/'+n+'/'+Math.random():f0+'/'+step+'/'+n;
+    if(live.mode==='text'){
+      if(live.cfg!==key){await shell(`sweep ${f0} ${f0+step*(n-1)} ${n}`);live.f=(await shell('frequencies')).map(Number);live.cfg=key;await wait(300+n*4)}
+      const f=live.f;
+      const s11=(await shell('data 0')).map(l=>l.split(' ').map(Number));
+      const t=(await shell('data 1')).map(l=>l.split(' ').map(Number));
+      if(!f.length||f.length!==s11.length)throw new Error('Unexpected reply to frequencies/data');
+      return {f,g:s11,t};
+    }
+    if(live.cfg!==key){live.cfg=key;await send([0x23,0x00,...u64(f0)]);      // sweepStartHz
+    await send([0x23,0x10,...u64(step)]);    // sweepStepHz
+    await send([0x21,0x20,n&255,n>>8]);      // sweepPoints
+    await send([0x21,0x22,1,0]);}             // valuesPerFrequency
+    await send([0x20,0x30,0]);               // clear stale FIFO data
+    const g=new Array(n),s21=new Array(n),f=Array.from({length:n},(_,i)=>f0+step*i);
+    let have=0;
+    for(let tries=0;have<n&&tries<n*4;tries++){
+      await send([0x18,0x30,32]);            // read 32 values from valuesFIFO
+      const raw=await readN(32*32);
+      for(let k=0;k<32;k++){
+        const dv=new DataView(raw.buffer,k*32,32), i=dv.getUint16(0x18,true);
+        if(i>=n||g[i])continue;
+        const [fr,fi,r0r,r0i,r1r,r1i]=[0,4,8,12,16,20].map(o=>dv.getInt32(o,true));
+        const d=fr*fr+fi*fi||1;                // divide by reference channel (complex division)
+        g[i]=[(r0r*fr+r0i*fi)/d,(r0i*fr-r0r*fi)/d];
+        s21[i]=[(r1r*fr+r1i*fi)/d,(r1i*fr-r1r*fi)/d];
+        have++;
+      }
+    }
+    if(have<n)throw new Error('Only got '+have+' of '+n+' points');
+    return {f,g,t:s21};
+  }
+}
+// stitched sweep: S consecutive sub-sweeps of n points tile one uniform grid of n*S points
+async function fromDevice(){
+  try{
+    if(live.mode==='text'){   // software calibration needs raw data, so the instrument's own correction goes off while one is active
+      const raw=!!cal||!!live.measuring;
+      if(raw&&!live.calOff){await shell('cal off');live.calOff=true;live.cfg=null}
+      else if(!raw&&live.calOff){await shell('cal on');live.calOff=false;live.cfg=null}
+    }
+    const n=+$('pts').value, S=+$('segs').value, f0=Math.round(rngC.s*1e6), step=Math.floor((rngC.e*1e6-f0)/(n*S-1));   // floor: the last point never passes Stop
+    const out={f:[],g:[],t:[]};
+    for(let k=0;k<S;k++){
+      if(S>1)$('totPts').textContent='stitching segment '+(k+1)+' of '+S+'…';
+      const r=await readSeg(f0+k*n*step,step,n,S>1);
+      out.f.push(...r.f);out.g.push(...r.g);out.t.push(...r.t);
+    }
+    live.fail=0;updTot();ingest(out);
+  }catch(e){updTot();live.cfg=null;live.buf=new Uint8Array(0);live.fail=(live.fail||0)+1;$('status').innerHTML='Device error: <b>'+e.message+'</b>'}
+}
+async function openPort(p){
+  try{
+    await p.open({baudRate:115200});
+    live={w:p.writable.getWriter(),r:p.readable.getReader(),buf:new Uint8Array(0),mode:'v2',port:p};pump();
+    await send(new Array(8).fill(0));await wait(100);   // reset protocol state
+    await send([0x0d]);                                  // INDICATE: V2 replies with ASCII '2'
+    let first=null;try{first=await readN(1,800)}catch(e){}
+    if(first&&first[0]===0x32){
+      $('status').innerHTML='Source: <b>NanoVNA V2 (USB, uncalibrated)</b>';setLimits({lo:50e3,hi:3e9,name:'NanoVNA V2; Plus4 models go higher'});
+    }else{
+      live.mode='text';
+      const ver=await shell('version'), info=await shell('info');
+      if(/tinysa/i.test(ver.concat(info).join(' ')))throw new Error('this is a tinySA; switch to SA mode in the menu');
+      setLimits(modelLimits(ver.concat(info).join(' ')));
+      $('status').innerHTML='Source: <b>text-shell NanoVNA</b> · version: '+(ver.join(' ')||'no reply')+(info.length?' · '+info.slice(0,3).join(' / '):'');
+    }
+    const hasDef=loadDefault();
+    if(qTask){qLoadCal();qRun()}else{await fromDevice();if(!hasDef&&!qHome)askDefault()}
+  }catch(e){
+    try{if(live){try{await live.r.cancel()}catch(_){}live.r.releaseLock();live.w.releaseLock()}await p.close()}catch(_){}
+    live=null;$('status').innerHTML='Source: <b>demo antenna</b> · '+e.message;
+  }
+}
+$('conn').onclick=async()=>{
+  try{
+    if(!('serial' in navigator))throw new Error('Web Serial needs Chrome or Edge, and a page you open directly');
+    await openPort(await navigator.serial.requestPort());
+  }catch(e){$('status').innerHTML='Source: <b>demo antenna</b> · '+e.message}
+};
+// automatic connection: uses serial ports this page has been allowed to use before; asks which one if there are several
+function pickPort(ports,labels){
+  return new Promise(res=>{
+    const d=$('portDlg'),box=$('portList'),hx=v=>(v||0).toString(16).padStart(4,'0');
+    box.innerHTML=ports.map((p,i)=>{const n=p.getInfo();return `<button data-i="${i}">${labels?labels[i]:'Device '+(i+1)}${n.usbVendorId!==undefined?' · USB '+hx(n.usbVendorId)+':'+hx(n.usbProductId):''}</button>`}).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();res(ports[+b.dataset.i])});
+    $('portCancel').onclick=()=>{d.close();res(null)};d.oncancel=()=>res(null);
+    d.showModal();
+  });
+}
+async function autoConnect(){
+  if(live||!('serial' in navigator))return;
+  try{
+    let ports=(await navigator.serial.getPorts()).filter(q=>!Object.values(devs).some(d=>d&&d.port===q));
+    if(ports.length>1){const ks=[];for(const q of ports)ks.push(await probe(q));ports=ports.filter((_,i)=>ks[i]!=='tinysa')}
+    if(!ports.length)return;
+    const p=ports.length>1?await pickPort(ports):ports[0];
+    if(p)await openPort(p);
+  }catch(e){}
+}
+if('serial' in navigator){
+  navigator.serial.addEventListener('connect',()=>setTimeout(()=>saMode?tsConnect('sa'):sgMode?tsConnect('sg'):autoConnect(),600));
+  navigator.serial.addEventListener('disconnect',e=>{for(const k in devs)if(devs[k]&&devs[k].port===e.target)devs[k]=null;if(live&&live.port===e.target){live=null;setAuto(false);$('status').innerHTML='Source: <b>'+(sgMode?'no tinySA connected':saMode?'demo spectrum':'demo antenna')+'</b> · device unplugged';if(sgMode)render()}});
+}
+
+$('sweep').onclick=runSweep;
+let busy=false;
+async function runSweep(){if(busy)return;busy=true;try{await sweep()}finally{busy=false}}
+function setAuto(on){
+  timer=on?1:null;const b=$('auto');
+  b.setAttribute('aria-pressed',on);b.textContent='Auto-sweep: '+(on?'on':'off');
+  if(on)(async()=>{
+    while(timer){
+      await runSweep();
+      if(live&&live.fail>=3){setAuto(false);$('status').innerHTML+=' · <b>auto-sweep stopped after repeated errors</b>';break}
+      await wait(live?20:400);
+    }
+  })();
+}
+$('auto').onclick=()=>setAuto(!timer);
+$('trace').onchange=render;$('mkr').oninput=()=>{mks[act].idx=+$('mkr').value;render()};
+// (marker clicks and arrow keys are wired per plot in buildPlots)
+
+// ---- quick tasks: a phone-friendly start page with four guided measurements. Each one scans the instrument's whole range quickly,
+// then zooms to the part that matters. What they set (range, points, trace, calibration) stays in place for the full console.
+var qTask=null,qDemo=null,qHome=false,qCalTask=null;
+let qIdx=-1,qTok=0,qSel=null,qNote='',qSurv=null,qSurvDf=0,qDrag=false,qCalSrc='none';
+const qCalMem={};
+const QT={vswr:'Antenna VSWR',match:'Antenna match',dtf:'Cable fault finder',bw:'Bandwidth'};
+const qOpt=Object.assign({th:2,cab:0,vf:.66,bw:'auto',lvl:3},(()=>{try{return JSON.parse(localStorage.getItem('nvnaQuick')||'{}')}catch(e){return {}}})());
+const qSave=()=>{try{localStorage.setItem('nvnaQuick',JSON.stringify(qOpt))}catch(e){}};
+const qGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const qProg=t=>{$('qProg').textContent=t||''};
+const fH=v=>{const a=Math.abs(v);return a>=1e9?+(v/1e9).toFixed(4)+' GHz':a>=1e6?+(v/1e6).toFixed(a>=1e8?2:3)+' MHz':+(v/1e3).toFixed(a>=1e5?1:2)+' kHz'};
+const eng=(v,u)=>{const p=[[1e-12,'p'],[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,'']];let s=p[0];for(const q of p)if(Math.abs(v)>=q[0])s=q;return +(v/s[0]).toPrecision(3)+' '+s[1]+u};
+const fZ=(R,X)=>R.toFixed(1)+(X<0?' − j':' + j')+Math.abs(X).toFixed(1)+' Ω';
+const qc=(l,v,c)=>`<div><span>${l}</span><strong${c?` class="${c}"`:''}>${v}</strong></div>`;
+const qVf=()=>+qOpt.vf||.66;
+
+// -- showing pages
+function qShow(v){   // 'home', 'quick' or null (full console)
+  qHome=v==='home';$('home').hidden=v!=='home';$('quick').hidden=v!=='quick';document.body.classList.toggle('qon',!!v);
+  if(v!=='quick'){qTok++;qTask=null;if(v==='home')setAuto(false)}
+  toggleMenu(false);qStat();
+}
+function qStat(){
+  const sr='serial' in navigator,nm=live&&curMode==='vna'?devKey(lim):null;
+  $('hStat').textContent=nm?'Connected: '+nm:sr?'No NanoVNA connected: the tasks run on demo data until you connect one.':'Demo data: this browser can’t reach a NanoVNA (it needs Chrome or Edge with Web Serial).';
+  $('hConn').hidden=!!nm||!sr;
+  if(!qTask)return;
+  $('qDev').textContent=nm||'Demo data';
+  const c=$('qCalChip');let t,w=false;
+  if(!live)t='Demo: no calibration needed';
+  else if(!cal){t='Not calibrated · tap to calibrate';w=true}
+  else{
+    t=(qCalSrc==='task'?'Calibrated for this task':qCalSrc==='sib'?'Calibrated for '+QT[qTask==='vswr'?'match':'vswr']:qCalSrc==='model'?'Default calibration':'Calibration')+': '+(cal.name||'unnamed');
+    if(qTask==='bw'&&!cal.T){t+=' · no Through';w=true}
+    if($('calBadge').textContent.startsWith('Sweep outside')){t='Calibration doesn’t cover this range';w=true}
+  }
+  c.textContent=t;c.classList.toggle('warn',w);
+  $('qLive').textContent='Live: '+(timer?'on':'off');$('qLive').setAttribute('aria-pressed',!!timer);
+}
+
+// -- calibration for each task: the task's own, then a sibling task's (VSWR and match share standards), then the model default
+const qCalKey=t=>'nvnaDefCal:'+devKey(lim)+':'+t;
+function qLoadCal(){
+  if(!live){qCalSrc='demo';return}
+  const sib={vswr:'match',match:'vswr'}[qTask],ok=c=>c&&c.f&&c.D&&c.S&&c.R&&c.f.length>1;
+  let c=qCalMem[qTask]||null,src='task';
+  const rd=k=>{try{return JSON.parse(qGet(k)||'null')}catch(e){return null}};
+  if(!ok(c))c=rd(qCalKey(qTask));
+  if(!ok(c)&&sib){c=qCalMem[sib]||rd(qCalKey(sib));src='sib'}
+  if(!ok(c)){c=rd('nvnaDefCal:'+devKey(lim));src='model'}
+  if(ok(c)){cal=c;$('calName').value=c.name||'';$('calDesc').value=c.description||'';apply();qCalSrc=src}
+  else qCalSrc=cal?'other':'none';
+}
+const QCAL={
+  vswr:'fit Open, Short and Load at the end of the feed cable that connects to the antenna, because that is where the reading is taken.',
+  dtf:'fit Open, Short and Load on the instrument’s port, or on the end of a short test lead if you use one. Distances are measured from that point.',
+  bw:'fit Open, Short and Load on the end of the CH0 cable, then join the CH0 and CH1 cables for the Through. The Through sets 0 dB, so gain and loss readings are true.'};
+QCAL.match=QCAL.vswr;
+
+// -- sweeping
+const qPlan=()=>{
+  if(!live)return {sv:201,dn:401,dS:1};
+  const v2=live.mode==='v2';
+  return {sv:+qGet('nvnaQS:'+devKey(lim))||(v2?201:101),dn:v2?201:101,dS:v2?2:4};   // text-shell models: 101-point segments are safe on every firmware
+};
+async function qSweep(a,b,n,S,tok){
+  if(tok!==qTok)throw 'stale';
+  setAuto(false);while(busy)await wait(30);
+  if(tok!==qTok)throw 'stale';
+  $('pts').value=n;$('segs').value=S;$('start').value=+(a/1e6).toFixed(6);$('stop').value=+(b/1e6).toFixed(6);clampRange(true);updTot();
+  const s0=seq,t0=performance.now();await runSweep();const ms=performance.now()-t0;
+  if(tok!==qTok)throw 'stale';
+  if(seq===s0)throw new Error((($('status').textContent.match(/Device error: (.*)/)||[])[1])||'no data received');
+  return ms;
+}
+function qSurveyDone(ms,P,what){
+  qNote=what+': '+(ms/1000).toFixed(1)+' s, '+P.sv+' points'+(live?'':' (demo)');
+  if(live&&ms>3000&&P.sv>51){const n=P.sv>101?101:51;try{localStorage.setItem('nvnaQS:'+devKey(lim),n)}catch(e){}qNote+='. Next time it uses '+n+' points to stay under 3 s.'}
+}
+const fR=r=>fH(r[0])+' to '+fH(r[1]);
+
+// -- analysis
+function qRegions(y,th){   // runs of points with y below th; edges interpolated between points
+  const f=sw.f,N=f.length,out=[];
+  const cr=(a,b)=>f[a]+(f[b]-f[a])*((y[a]-th)/((y[a]-y[b])||1));
+  for(let i=0;i<N;){
+    if(!(y[i]<th)){i++;continue}
+    let j=i;while(j<N-1&&y[j+1]<th)j++;
+    let bi=i;for(let k=i;k<=j;k++)if(y[k]<y[bi])bi=k;
+    out.push({i0:i,i1:j,lo:i>0?cr(i-1,i):f[i],hi:j<N-1?cr(j,j+1):f[j],openLo:i===0,openHi:j===N-1,bi,best:y[bi]});
+    i=j+1;
+  }
+  return out;
+}
+const qVswr=()=>sw.g.map(g=>{const m=Math.hypot(g[0],g[1]);return m<.999?(1+m)/(1-m):99});
+function qZ(i){const g=sw.g[i],d=(1-g[0])**2+g[1]**2||1e-12;return [50*(1-g[0]*g[0]-g[1]*g[1])/d,100*g[1]/d]}
+function qBw(){
+  const y=sw.s21,X=+qOpt.lvl||3,mode=qOpt.bw;let p=0;y.forEach((v,i)=>{if(v>y[p])p=i});
+  if(mode==='notch'){
+    let q=0;y.forEach((v,i)=>{if(v<y[q])q=i});
+    return {kind:'notch',ref:y[p],lvl:y[p]-X,p,q,rg:qRegions(y,y[p]-X).find(r=>r.i0<=q&&q<=r.i1)||null};
+  }
+  const rg=qRegions(y.map(v=>-v),-(y[p]-X)).find(r=>r.i0<=p&&p<=r.i1);
+  let kind=rg.openLo&&rg.openHi?'flat':rg.openLo?'low':rg.openHi?'high':'band';
+  if(mode!=='auto'&&kind!=='flat')kind=mode;
+  return {kind,ref:y[p],lvl:y[p]-X,p,rg};
+}
+function qAnalyse(){
+  const N=sw.f.length,df=(sw.f[N-1]-sw.f[0])/(N-1);
+  if(qTask==='bw')return Object.assign(qBw(),{df});
+  const vs=qVswr();let bi=0;vs.forEach((v,i)=>{if(v<vs[bi])bi=i});
+  return {rg:qRegions(vs,+qOpt.th),bi,df};
+}
+const atLo=()=>sw.f[0]<=lim.lo+1,atHi=()=>sw.f[sw.f.length-1]>=lim.hi-1;
+function qPad(lo,hi,df,k){
+  const m=Math.max((hi-lo)*k,4*(df||0),(lo+hi)/2*.002);
+  const a=Math.max(lim.lo,lo-m),b=Math.min(lim.hi,hi+m);
+  return b-a>1e3?[a,b]:null;
+}
+function qRange(a,pass){   // the frequency range to show next, or null to stay
+  if(qTask!=='bw'){
+    const p=a.rg.slice().sort((u,v)=>u.best-v.best)[0];
+    if(p)return qPad(p.lo,p.hi,a.df,qTask==='match'?1:.6);
+    return pass?null:qPad(sw.f[a.bi],sw.f[a.bi],a.df*1.5,0);   // never below the limit: look closely at the deepest dip
+  }
+  const r=a.rg;if(!r||a.kind==='flat')return null;
+  if(a.kind==='band'||a.kind==='notch')return qPad(r.lo,r.hi,a.df,1.5);
+  if(a.kind==='low'){if(r.openHi&&!atHi())return null;const fc=r.hi;return [lim.lo,Math.min(lim.hi,fc+Math.max(fc-lim.lo,4*a.df))]}
+  if(r.openLo&&!atLo())return null;const fc=r.lo;
+  return [Math.max(lim.lo,fc-Math.max(fc*.5,4*a.df)),Math.min(lim.hi,fc+Math.max(fc*.6,4*a.df))];
+}
+function qResolved(a){
+  const r=qTask==='bw'?a.rg:a.rg.slice().sort((u,v)=>u.best-v.best)[0];
+  if(!r||(qTask==='bw'&&a.kind==='flat'))return true;
+  const loOk=!r.openLo||atLo(),hiOk=!r.openHi||atHi();
+  if(qTask==='bw'){if(a.kind==='low')return hiOk;if(a.kind==='high')return loOk}
+  return loOk&&hiOk&&r.i1-r.i0>=8;
+}
+
+// -- the measurement sequence
+async function qRun(target){
+  const tok=++qTok,P=qPlan();qSel=null;qNote='';qIdx=-1;
+  try{
+    if(qTask==='dtf'){await qRunDtf(tok,P);return}
+    if(!target){
+      qProg('Scanning the full range ('+fH(lim.lo)+' to '+fH(lim.hi)+')…');
+      const ms=await qSweep(lim.lo,lim.hi,P.sv,1,tok);qSurveyDone(ms,P,'Full-range scan');
+      qSurvDf=(lim.hi-lim.lo)/(P.sv-1);
+      qSurv=null;
+      if(qTask!=='bw')target=await qCheckDips(tok,P);
+      else if(qOpt.bw==='auto'||qOpt.bw==='band')target=await qCheckPeaks(tok,P);
+    }
+    let r=target?qPad(target.lo,target.hi,target.df||0,qTask==='match'?1:.6):qRange(qAnalyse(),0);
+    for(let pass=1;r&&pass<=3;pass++){
+      qProg((pass===1?'Zooming in to ':'Refining: ')+fR(r)+'…');
+      await qSweep(r[0],r[1],P.dn,P.dS,tok);
+      const a=qAnalyse(),nr=qRange(a,pass),span=sw.f[sw.f.length-1]-sw.f[0];
+      if(qResolved(a)&&!(nr&&nr[1]-nr[0]<.6*span))break;   // keep zooming while the result fills less than about half the view
+      r=nr;
+    }
+    qIdx=-1;qProg(qNote);render();
+  }catch(e){if(e==='stale')return;qProg('Measurement failed: '+(e.message||e));qStat()}
+}
+// The scan's steps can straddle a narrow band (a 2 m antenna is a few MHz wide), so look closely around every dip it shows
+async function qCheckDips(tok,P){
+  const f=sw.f.slice(),rl=sw.g.map(g=>-db(...g)),N=f.length,th=+qOpt.th,df=qSurvDf,c=[];
+  let gm=0;rl.forEach((v,i)=>{if(v>rl[gm])gm=i});
+  for(let i=0;i<N;i++){
+    if((i>0&&rl[i]<rl[i-1])||(i<N-1&&rl[i]<rl[i+1]))continue;
+    let a=i,lm=rl[i],b=i,rm=rl[i];
+    while(a>0&&rl[a-1]<=rl[i]){a--;lm=Math.min(lm,rl[a])}
+    while(b<N-1&&rl[b+1]<=rl[i]){b++;rm=Math.min(rm,rl[b])}
+    const pr=rl[i]-(a===0?rm:b===N-1?lm:Math.max(lm,rm));
+    if(i===gm||(rl[i]>=1&&pr>=.7))c.push(i);
+  }
+  const pick=c.sort((u,v)=>rl[v]-rl[u]).slice(0,4).sort((u,v)=>u-v),bands=[];let dip=null;
+  for(let k=0;k<pick.length;k++){
+    const fc=f[pick[k]];
+    qProg('Looking closely at dip '+(k+1)+' of '+pick.length+', near '+fH(fc)+'…');
+    await qSweep(Math.max(lim.lo,fc-2.5*df),Math.min(lim.hi,fc+2.5*df),P.sv,1,tok);
+    const v=qVswr();let bi=0;v.forEach((x,i)=>{if(x<v[bi])bi=i});
+    if(!dip||v[bi]<dip.best)dip={lo:sw.f[bi],hi:sw.f[bi],best:v[bi],df:df/2};
+    qRegions(v,th).forEach(r=>bands.push({lo:r.lo,hi:r.hi,best:r.best}));
+  }
+  bands.sort((u,v)=>u.lo-v.lo);
+  const m=[];bands.forEach(b=>{const l=m[m.length-1];if(l&&b.lo<=l.hi){l.hi=Math.max(l.hi,b.hi);l.best=Math.min(l.best,b.best)}else m.push({...b})});
+  qSurv=m;
+  if(pick.length)qNote+='; checked '+pick.length+' dip'+(pick.length>1?'s':'')+(m.length?', '+m.length+' band'+(m.length>1?'s':'')+' better than '+th+':1':', none better than '+th+':1');
+  return m.length?m.slice().sort((u,v)=>u.best-v.best)[0]:dip;
+}
+// Local maxima of y with their prominence (height above the higher of the two lowest points before a taller neighbour)
+function qPeaks(y,minProm,minVal){
+  const N=y.length,c=[];let gm=0;y.forEach((v,i)=>{if(v>y[gm])gm=i});
+  for(let i=0;i<N;i++){
+    if((i>0&&y[i]<y[i-1])||(i<N-1&&y[i]<y[i+1]))continue;
+    let a=i,lm=y[i],b=i,rm=y[i];
+    while(a>0&&y[a-1]<=y[i]){a--;lm=Math.min(lm,y[a])}
+    while(b<N-1&&y[b+1]<=y[i]){b++;rm=Math.min(rm,y[b])}
+    const pr=y[i]-(a===0?rm:b===N-1?lm:Math.max(lm,rm));
+    if(i===gm||(y[i]>=minVal&&pr>=minProm))c.push(i);
+  }
+  return c.sort((u,v)=>y[v]-y[u]);
+}
+// Bandwidth: a filter can pass more than one band (or the instrument shows spurious peaks), so measure each passband the scan shows
+async function qCheckPeaks(tok,P){
+  const f=sw.f.slice(),y=sw.s21.slice(),df=qSurvDf,X=+qOpt.lvl||3,top=Math.max(...y);
+  const pick=qPeaks(y,6,top-40).slice(0,5).sort((u,v)=>u-v),bands=[];
+  const sRg=pick.map(i=>qRegions(y.map(x=>-x),-(y[i]-X)).find(q=>q.i0<=i&&i<=q.i1));   // the scan's own view of each passband
+  for(let k=0;k<pick.length;k++){
+    const fc=f[pick[k]];
+    qProg('Measuring passband '+(k+1)+' of '+pick.length+', near '+fH(fc)+'…');
+    await qSweep(Math.max(lim.lo,fc-2.5*df),Math.min(lim.hi,fc+2.5*df),P.sv,1,tok);
+    const v=sw.s21;let p=0;v.forEach((x,i)=>{if(x>v[p])p=i});
+    const r=qRegions(v.map(x=>-x),-(v[p]-X)).find(q=>q.i0<=p&&p<=q.i1);
+    const wide=(r.openLo&&sw.f[0]>lim.lo+1)||(r.openHi&&sw.f[sw.f.length-1]<lim.hi-1),q=sRg[k];   // wider than this close look: use the scan's edges
+    bands.push(wide?{lo:q.lo,hi:q.hi,fp:sw.f[p],pk:v[p],df}:{lo:r.lo,hi:r.hi,fp:sw.f[p],pk:v[p],df:df/2});
+  }
+  bands.sort((u,v)=>u.lo-v.lo);
+  const m=[];bands.forEach(b=>{const l=m[m.length-1];if(l&&b.lo<=l.hi){l.hi=Math.max(l.hi,b.hi);if(b.pk>l.pk){l.pk=b.pk;l.fp=b.fp}}else m.push({...b})});
+  qSurv=m.length>1?m:null;
+  if(!m.length)return null;
+  const near=+qOpt.near*1e6;
+  if(m.length>1)qNote+='; found '+m.length+' passbands'+(near>0?', showing the one nearest '+fH(near):', showing the strongest')+'. Tap another below to switch';
+  return near>0?m.slice().sort((u,v)=>Math.abs((u.lo+u.hi)/2-near)-Math.abs((v.lo+v.hi)/2-near))[0]:m.slice().sort((u,v)=>v.pk-u.pk)[0];
+}
+// Cable faults: a long-reach scan (fine frequency steps, so up to 200 m) finds the cable end, then a sweep sized to that length gives the detail.
+async function qRunDtf(tok,P){
+  const vf=qVf(),R1=200;
+  let span=Math.min(lim.hi-lim.lo,(P.sv-1)*C0*vf/(2*R1));
+  qProg('Long-reach scan (cables up to '+R1+' m)…');
+  const ms=await qSweep(lim.lo,lim.lo+span,P.sv,1,tok);qSurveyDone(ms,P,'Long-reach scan');
+  const e=tdrEstimate();let L=e?e.t*C0*vf/2:null;
+  if(!L){const r=tdrCompute();if(r&&r.pk)L=r.pk.t*C0*vf/2}
+  const N2=P.dn*P.dS,Rt=Math.max(4,(L||25)*1.6);
+  span=Math.min(lim.hi-lim.lo,(N2-1)*C0*vf/(2*Rt));
+  qProg(L?'Cable end near '+L.toFixed(1)+' m: detailed sweep…':'No clear cable end yet: detailed sweep…');
+  await qSweep(lim.lo,lim.lo+span,P.dn,P.dS,tok);
+  if(!L)qNote+='. The long-reach scan found no clear end.';
+  qProg(qNote);render();
+}
+// Reflections along the cable from the S11 sweep: local peaks above the noise, without the window's sidelobes or echoes past the end
+function qFaults(){
+  const r=tdrCompute();if(!r)return null;
+  const vf=qVf(),dd=C0*vf*r.dt/2,res=1.44*C0*vf/(2*r.span),resM=res/dd;
+  const e=tdrEstimate(),tEnd=e?e.t:r.pk?r.pk.t:null,end=tEnd!=null?tEnd*C0*vf/2:null;
+  const m0=Math.max(1,Math.ceil(2.5/r.span/r.dt)),mE=end!=null?Math.min(r.nb-1,Math.round(end/dd)):r.nb-1;
+  const fl=Array.from(r.dB.slice(m0,Math.max(m0+8,mE))).sort((a,b)=>a-b),floor=fl[Math.floor(fl.length/2)]||-80;
+  const pk=[];
+  for(let m=m0;m<r.nb-1;m++)if(r.dB[m]>=r.dB[m-1]&&r.dB[m]>r.dB[m+1]){
+    const a=r.dB[m-1],b=r.dB[m],c=r.dB[m+1],den=a-2*b+c,dm=den?.5*(a-c)/den:0;
+    pk.push({m,db:b,d:(m+dm)*dd});
+  }
+  pk.sort((a,b)=>b.db-a.db);
+  const keep=[];
+  for(const p of pk){
+    if(p.db<Math.max(-50,floor+12))break;
+    if(end!=null&&p.d>end+2*res)continue;                                       // echoes beyond the end
+    if(keep.some(k=>Math.abs(k.m-p.m)<2*resM))continue;                          // same feature
+    if(keep.some(k=>Math.abs(k.m-p.m)<8*resM&&p.db<k.db-25))continue;           // sidelobe of a stronger reflection
+    keep.push(p);if(keep.length>=9)break;
+  }
+  keep.sort((a,b)=>a.d-b.d);
+  let ei=-1;
+  if(end!=null){let bd=1e9;keep.forEach((p,i)=>{const d=Math.abs(p.d-end);if(d<2*res&&d<bd){bd=d;ei=i}})}
+  if(ei<0&&keep.length){ei=0;keep.forEach((p,i)=>{if(p.db>keep[ei].db)ei=i})}
+  keep.forEach((p,i)=>p.end=i===ei);
+  const E=ei>=0?keep[ei]:null;
+  return {r,dd,res,dAll:r.nb*dd,list:keep.filter(p=>!E||p.d<=E.d+1e-9),end:E,conf:e?e.conf:'low'};
+}
+const qKind=db=>db>=-10?'Open, short or break':db>=-20?'Damage, crushed cable or bad connector':db>=-35?'Connector or joint':'Slight discontinuity';
+
+// L-network that transforms R + jX to 50 Ω at frequency f (two solutions; ideal parts)
+function qLnet(Rl,Xl,f){
+  const Z0=50,w=2*Math.PI*f,out=[];
+  if(!(Rl>.5))return out;
+  if(Rl>Z0){   // shunt element across the antenna, then a series element towards the radio
+    const d=Rl*Rl+Xl*Xl,s=Math.sqrt(Rl/Z0)*Math.sqrt(Math.max(0,d-Z0*Rl));
+    [1,-1].forEach(sg=>{const B=(Xl+sg*s)/d;if(!B)return;out.push({first:'shunt',B,X:1/B+Xl*Z0/Rl-Z0/(B*Rl)})});
+  }else{       // series element at the antenna, then a shunt element across the radio side
+    const q=Math.sqrt(Rl*(Z0-Rl));
+    [1,-1].forEach(sg=>out.push({first:'series',X:sg*q-Xl,B:sg*Math.sqrt((Z0-Rl)/Rl)/Z0}));
+  }
+  const ser=X=>Math.abs(X)<1e-9?'nothing (a straight link)':X>0?'series inductor '+eng(X/w,'H'):'series capacitor '+eng(-1/(w*X),'F');
+  const sh=B=>Math.abs(B)<1e-12?'nothing':B>0?'capacitor '+eng(B/w,'F'):'inductor '+eng(-1/(w*B),'H');
+  return out.map(o=>({...o,txt:o.first==='shunt'?['Shunt '+sh(o.B)+' across the antenna terminals','then a '+ser(o.X)+' towards the radio']:['A '+ser(o.X)+' at the antenna','then a shunt '+sh(o.B)+' across the radio side']}));
+}
+
+// -- drawing
+function qFreqPlot(cv,lo,hi,ticks,o){
+  cv.classList.remove('smith');
+  const {x,w,h}=setup(cv),f=sw.f,N=f.length,L=42,R=10,T=10,B=26,f0=f[0],f1=f[N-1];
+  const fx=v=>L+(w-L-R)*(v-f0)/((f1-f0)||1),px=i=>fx(f[i]),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo),box={l:L,t:T,r:w-R,b:h-B};
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;
+  (o.shade||[]).forEach(([a,b])=>{x.save();x.globalAlpha=.14;x.fillStyle=css(o.shadeCol||'--ok');x.fillRect(fx(a),T,fx(b)-fx(a),h-T-B);x.restore()});
+  x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.textAlign='right';
+  ticks.forEach(v=>{const Y=py(v);x.beginPath();x.moveTo(L,Y);x.lineTo(w-R,Y);x.stroke();x.fillText(o.yl?o.yl(v):+v.toPrecision(4),L-5,Y+4)});
+  const sp=(f1-f0)/1e6||1,st=niceUp(sp/(w<420?3:5));x.textAlign='center';
+  for(let v=Math.ceil(f0/1e6/st)*st;v<=f1/1e6+st*1e-6;v+=st){const X=fx(v*1e6);if(X<L-1)continue;x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.fillText(+(+v).toPrecision(7),X,h-8)}
+  x.textAlign='left';x.fillText('MHz',2,h-8);
+  x.save();x.setLineDash([5,4]);x.strokeStyle=css('--ok');
+  (o.hl||[]).forEach(l=>{const Y=py(l.v);x.beginPath();x.moveTo(L,Y);x.lineTo(w-R,Y);x.stroke();x.fillStyle=css('--ok');x.textAlign='right';x.fillText(l.label,w-R-4,Y-4);x._occ.push({x:w-R-60,y:Y-15,w:60,h:12})});
+  x.strokeStyle=css('--mute');
+  (o.vl||[]).forEach(v=>{const X=fx(v);if(X<L||X>w-R)return;x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke()});
+  x.restore();
+  (o.series||[]).forEach(s=>{x.strokeStyle=s.col;x.lineWidth=2;x.beginPath();s.y.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.stroke()});
+  x.fillStyle=css('--mute');(o.vl||[]).forEach(v=>{const X=fx(v);if(X>=L&&X<=w-R)placeText(x,fH(v),X,T+14,box,4)});
+  if(o.legend){x.textAlign='left';let X=L+6;o.legend.forEach(([t,c])=>{x.fillStyle=c;x.fillText(t,X,T+12);X+=x.measureText(t).width+12})}
+  if(o.mk!=null){
+    const i=o.mk,X=px(i),Y=py(o.mky);x.save();x.strokeStyle=css('--mk');x.fillStyle=css('--mk');x.setLineDash([4,3]);
+    x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.setLineDash([]);x.beginPath();x.arc(X,Y,5,0,7);x.fill();x._occ.push({x:X-7,y:Y-7,w:14,h:14});
+    x.font='12px "Schibsted Grotesk",sans-serif';placeText(x,o.lab,X,Y,box);x.restore();
+  }
+  cv._q={kind:'f',L,R,w};
+}
+function qSmith(cv,th,i){
+  cv.classList.add('smith');
+  const {x,w,h}=setup(cv),R=Math.min(w,h)/2-10,cx=w/2,cy=h/2;
+  x.clearRect(0,0,w,h);x.strokeStyle=css('--grid');x.lineWidth=1;
+  x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+  x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.stroke();
+  [.2,.5,1,2,5].forEach(r=>{x.beginPath();x.arc(cx+R*r/(1+r),cy,R/(1+r),0,7);x.stroke();
+    [1,-1].forEach(s=>{x.beginPath();x.arc(cx+R,cy-s*R/r,R/r,0,7);x.stroke()})});
+  x.restore();
+  x.save();x.setLineDash([5,4]);x.strokeStyle=css('--ok');x.beginPath();x.arc(cx,cy,R*(th-1)/(th+1),0,7);x.stroke();x.restore();
+  x.font='11px "Schibsted Grotesk",sans-serif';x.fillStyle=css('--ok');x.textAlign='center';x.fillText(th+':1',cx,cy-R*(th-1)/(th+1)-4);
+  x.fillStyle=css('--mute');x.fillText('50 Ω',cx+12,cy+14);
+  x.strokeStyle=css('--t1');x.lineWidth=2;x.beginPath();
+  sw.g.forEach((g,k)=>{const X=cx+g[0]*R,Y=cy-g[1]*R;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+  const N=sw.f.length,box={l:2,t:2,r:w-2,b:h-2};
+  [[0,fH(sw.f[0])],[N-1,fH(sw.f[N-1])]].forEach(([k,t])=>{const g=sw.g[k],X=cx+g[0]*R,Y=cy-g[1]*R;x.fillStyle=css('--t1');x.beginPath();x.arc(X,Y,3,0,7);x.fill();x.fillStyle=css('--mute');placeText(x,t,X,Y,box,6)});
+  const g=sw.g[i],X=cx+g[0]*R,Y=cy-g[1]*R,[Rz,Xz]=qZ(i);
+  x.fillStyle=css('--mk');x.beginPath();x.arc(X,Y,5.5,0,7);x.fill();x._occ.push({x:X-7,y:Y-7,w:14,h:14});
+  x.font='12px "Schibsted Grotesk",sans-serif';placeText(x,[fH(sw.f[i]),fZ(Rz,Xz)],X,Y,box);
+  cv._q={kind:'smith',cx,cy,R};
+}
+function qDistPlot(cv,F,xmax){
+  cv.classList.remove('smith');
+  const {x,w,h}=setup(cv),r=F.r,dd=F.dd,L=42,R=10,T=10,B=26,lo=-60,hi=0,box={l:L,t:T,r:w-R,b:h-B};
+  const px=d=>L+(w-L-R)*d/xmax,py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.textAlign='right';
+  for(let v=hi;v>=lo;v-=10){const Y=py(v);x.beginPath();x.moveTo(L,Y);x.lineTo(w-R,Y);x.stroke();x.fillText(v,L-5,Y+4)}
+  const st=niceUp(xmax/(w<420?4:6));x.textAlign='center';
+  for(let d=0;d<=xmax*1.0001;d+=st){const X=px(d);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.fillText(+d.toPrecision(4),X,h-8)}
+  x.textAlign='left';x.fillText('m',2,h-8);x.fillText('dB',2,T+8);
+  x.strokeStyle=css('--t1');x.lineWidth=2;x.beginPath();
+  for(let m=0;m<r.nb&&m*dd<=xmax;m++){const X=px(m*dd),Y=py(r.dB[m]);m?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();
+  const sel=qSel&&qSel.i!=null?qSel.i:-1;
+  F.list.forEach((p,i)=>{
+    const X=px(p.d),Y=py(p.db),c=css(p.end?'--mk':'--bad');
+    x.save();x.strokeStyle=c;x.fillStyle=c;x.lineWidth=i===sel?2:1;x.setLineDash(p.end?[6,3]:[3,3]);
+    x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.setLineDash([]);
+    x.beginPath();x.arc(X,Y,i===sel?6:4.5,0,7);x.fill();x._occ.push({x:X-7,y:Y-7,w:14,h:14});
+    x.font=(i===sel?'600 ':'')+'12px "Schibsted Grotesk",sans-serif';
+    placeText(x,(p.end?'End ':(F.list.slice(0,i+1).filter(q=>!q.end).length)+'  ')+p.d.toFixed(2)+' m',X,Y,box);x.restore();
+  });
+  if(qSel&&qSel.d!=null){const X=px(qSel.d);x.save();x.strokeStyle=css('--mk');x.setLineDash([2,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.restore();
+    x.fillStyle=css('--mk');placeText(x,qSel.d.toFixed(2)+' m',X,T+14,box,4)}
+  cv._q={kind:'d',L,R,w,xmax,list:F.list};
+}
+
+// -- the four result pages
+function qRender(){
+  if(!qTask||!sw||$('quick').hidden)return;
+  qStat();
+  if(qTask==='dtf')qRenderDtf();else if(qTask==='bw')qRenderBw();else qRenderAnt();
+}
+function qBandChips(){
+  const b=$('qBands');
+  if(!qSurv||qSurv.length<2){b.innerHTML='';return}
+  const f0=sw.f[0],f1=sw.f[sw.f.length-1];
+  b.innerHTML=qSurv.slice(0,8).map((r,i)=>`<button data-i="${i}" aria-pressed="${(r.lo+r.hi)/2>=f0&&(r.lo+r.hi)/2<=f1}">${r.pk!=null?fH(r.fp)+' · '+r.pk.toFixed(1)+' dB':fH(r.lo)+'–'+fH(r.hi)+' · '+r.best.toFixed(1)+':1'}</button>`).join('');
+  b.querySelectorAll('button').forEach(e=>e.onclick=()=>qRun(qSurv[+e.dataset.i]));
+}
+function qRenderAnt(){
+  const f=sw.f,N=f.length,vs=qVswr(),th=+qOpt.th,rg=qRegions(vs,th);
+  let bi=0;vs.forEach((v,i)=>{if(v<vs[bi])bi=i});
+  if(!(qIdx>=0&&qIdx<N))qIdx=bi;
+  const i=qIdx,sv=v=>v>=99?'∞':v.toFixed(2),p=rg.slice().sort((a,b)=>a.best-b.best)[0],[R,X]=qZ(i),m=Math.hypot(...sw.g[i]);
+  const eLo=r=>r.openLo?'below '+fH(f[0]):fH(r.lo),eHi=r=>r.openHi?'above '+fH(f[N-1]):fH(r.hi);
+  qBandChips();
+  const cv2=$('qCv2');
+  if(qTask==='vswr'){
+    $('qHero').innerHTML=p?`<div class="big ok">${sv(vs[bi])}:1</div><p>Best at ${fH(f[bi])}. Better than ${th}:1 from ${eLo(p)} to ${eHi(p)}${!p.openLo&&!p.openHi?', '+fH(p.hi-p.lo)+' wide':''}.</p>`
+      :`<div class="big bad">${sv(vs[bi])}:1</div><p>Never better than ${th}:1 in this range. Best at ${fH(f[bi])}.</p>`;
+    const top=vs[bi]>=4?10:5,tk=top===10?[1,2,3,5,7,10]:[1,1.5,2,3,4,5];
+    qFreqPlot($('qCv'),1,top,tk,{shade:rg.map(r=>[r.lo,r.hi]),hl:[{v:th,label:th+':1'}],series:[{y:vs,col:css('--t1')}],mk:i,mky:vs[i],lab:[sv(vs[i])+':1',fH(f[i])]});
+    cv2.hidden=true;
+    $('qHint').textContent='Drag across the chart to read any frequency. The shaded part is better than '+th+':1.';
+    $('qRead').innerHTML=qc('Frequency',fH(f[i]))+qc('VSWR',sv(vs[i])+':1',vs[i]<th?'ok':'bad')+qc('Return loss',(-db(...sw.g[i])).toFixed(1)+' dB')+qc('Power reflected',(m*m*100).toFixed(1)+' %')
+      +(p&&!p.openLo&&!p.openHi?qc('Bandwidth below '+th+':1',fH(p.hi-p.lo))+qc('Centre',fH((p.lo+p.hi)/2)):'');
+    $('qExtra').innerHTML='';
+    return;
+  }
+  // antenna match: Smith chart plus resistance and reactance against frequency
+  const Z=sw.f.map((_,k)=>qZ(k)),res=[];
+  for(let k=1;k<N;k++)if((Z[k-1][1]<0)!==(Z[k][1]<0)){const u=Z[k-1][1]/(Z[k-1][1]-Z[k][1]);res.push({f:f[k-1]+(f[k]-f[k-1])*u,R:Z[k-1][0]+(Z[k][0]-Z[k-1][0])*u})}
+  const [Rb,Xb]=Z[bi];
+  $('qHero').innerHTML=`<div class="big ${vs[bi]<th?'ok':'bad'}">${fZ(Rb,Xb)}</div><p>Best match at ${fH(f[bi])} (VSWR ${sv(vs[bi])}:1). `
+    +(res.length?'Resonant (X = 0) at '+res.slice(0,3).map(r=>fH(r.f)+', R '+r.R.toFixed(0)+' Ω').join('; ')+'.':'No resonance (X = 0) in this range: the antenna is '+(Xb>0?'inductive':'capacitive')+' throughout.')+'</p>';
+  qSmith($('qCv'),th,i);
+  cv2.hidden=false;
+  const all=Z.flatMap(z=>z).filter(v=>Math.abs(v)<2000).sort((a,b)=>a-b),a0=all[Math.floor(all.length*.02)]||-50,a1=all[Math.ceil(all.length*.98)-1]||100;
+  const lo=Math.min(0,a0),hi=Math.max(60,a1),st=niceUp((hi-lo)/5),L0=Math.floor(lo/st)*st,H0=Math.ceil(hi/st)*st,tk=[];for(let v=L0;v<=H0+1e-9;v+=st)tk.push(v);
+  qFreqPlot(cv2,L0,H0,tk,{series:[{y:Z.map(z=>z[0]),col:css('--t1')},{y:Z.map(z=>z[1]),col:css('--t2')}],vl:res.map(r=>r.f).slice(0,4),legend:[['R (Ω)',css('--t1')],['X (Ω)',css('--t2')]],mk:i,mky:Z[i][0],lab:'R '+R.toFixed(1)+', X '+X.toFixed(1)});
+  $('qHint').textContent='Drag on either chart to move the marker. The dashed circle on the Smith chart is VSWR '+th+':1.';
+  const w=2*Math.PI*f[i],eq=Math.abs(X)<.05?'none (resistive)':X>0?'inductive, '+eng(X/w,'H'):'capacitive, '+eng(-1/(w*X),'F');
+  $('qRead').innerHTML=qc('Frequency',fH(f[i]))+qc('Impedance',fZ(R,X))+qc('VSWR',sv(vs[i])+':1',vs[i]<th?'ok':'bad')+qc('Return loss',(-db(...sw.g[i])).toFixed(1)+' dB')
+    +qc('Reactance',eq)+qc('|Z|',Math.hypot(R,X).toFixed(1)+' Ω ∠ '+(Math.atan2(X,R)*180/Math.PI).toFixed(1)+'°');
+  let ex='';
+  if(vs[i]<1.15)ex='<h3>Matching</h3><p class="qnote">Already well matched at '+fH(f[i])+'.</p>';
+  else{
+    const s=qLnet(R,X,f[i]);
+    if(s.length)ex='<h3>L-network to match at '+fH(f[i])+'</h3><table class="qt"><tbody>'+s.map((o,k)=>`<tr><td><b>Option ${k+1}</b><br>${o.txt[0]},<br>${o.txt[1]}.</td></tr>`).join('')+'</tbody></table><p class="qnote">Ideal parts at one frequency. Real components, lead lengths and the cable between the network and the antenna shift the result, so measure again after fitting it.</p>';
+  }
+  $('qExtra').innerHTML=ex;
+}
+function qRenderDtf(){
+  const F=qFaults();$('qBands').innerHTML='';$('qCv2').hidden=true;
+  if(!F){$('qHero').innerHTML='<div class="big bad">No data</div><p>Need at least 16 sweep points.</p>';return}
+  const vf=qVf(),E=F.end,faults=F.list.filter(p=>!p.end);
+  const xmax=E?Math.min(F.dAll,Math.max(E.d*1.15,E.d+4*F.res)):Math.min(F.dAll,30);
+  if(qSel&&qSel.i!=null&&qSel.i>=F.list.length)qSel=null;
+  if(E){
+    const weak=E.db<-15;
+    $('qHero').innerHTML=`<div class="big">${E.d.toFixed(2)} m</div><p>Cable length (${(E.d/.3048).toFixed(1)} ft) at velocity factor ${vf}. `
+      +(faults.length?`<b class="bad">${faults.length} reflection${faults.length>1?'s':''} before the end</b> may be joints or damage.`:'<b class="ok">No joints or damage found before the end.</b>')
+      +(weak?' The end reflects weakly, so it may be terminated by a load or antenna; leave it open or shorted for a surer length.':'')+'</p>';
+  }else $('qHero').innerHTML='<div class="big bad">No clear end</div><p>No strong reflection found. Check the connection, and leave the far end open or shorted.</p>';
+  qDistPlot($('qCv'),F,xmax);
+  $('qHint').textContent='Tap a marker, a table row or anywhere on the chart. Distances depend on the velocity factor, so pick the right cable.';
+  const s=qSel&&qSel.i!=null?F.list[qSel.i]:null;
+  $('qRead').innerHTML=(s?qc(s.end?'Cable end':'Selected reflection',s.d.toFixed(2)+' m / '+(s.d/.3048).toFixed(1)+' ft')+qc('Reflection',s.db.toFixed(1)+' dB'):
+      qSel&&qSel.d!=null?qc('Cursor',qSel.d.toFixed(2)+' m / '+(qSel.d/.3048).toFixed(1)+' ft'):'')
+    +qc('Velocity factor',vf)+qc('Resolution','≈ '+(F.res*100).toFixed(0)+' cm')+qc('Range of this sweep',F.dAll.toFixed(0)+' m');
+  let n=0;
+  $('qExtra').innerHTML=F.list.length?'<h3>Reflections found</h3><table class="qt"><thead><tr><th>#</th><th>Distance</th><th>Level</th><th>Likely</th></tr></thead><tbody>'
+    +F.list.map((p,i)=>`<tr data-i="${i}"${s===p?' class="on"':''}><td>${p.end?'End':++n}</td><td>${p.d.toFixed(2)} m</td><td>${p.db.toFixed(1)} dB</td><td>${p.end?(p.db>=-15?'Cable end (open or short)':'Cable end (terminated?)'):qKind(p.db)}</td></tr>`).join('')
+    +'</tbody></table><p class="qnote">Levels are as measured, so reflections further along look weaker because of cable loss. A good connector is usually below −30 dB.</p>':'';
+  $('qExtra').querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{qSel={i:+r.dataset.i};qRender()});
+}
+function qRenderBw(){
+  const a=qBw(),f=sw.f,N=f.length,y=sw.s21,r=a.rg,X=+qOpt.lvl||3;qBandChips();$('qCv2').hidden=true;
+  if(!(qIdx>=0&&qIdx<N))qIdx=a.kind==='notch'?a.q:a.p;
+  const i=qIdx,unc=live&&(!cal||!cal.T),pk=a.ref,gl=pk>0.5?'Gain '+pk.toFixed(1)+' dB':'Insertion loss '+(-pk).toFixed(1)+' dB';
+  const name={band:'Band-pass',low:'Low-pass',high:'High-pass',notch:'Band-stop',flat:'Flat'}[a.kind];
+  let big='',txt='',edges=[];
+  if(a.kind==='notch'){
+    if(r){edges=[r.lo,r.hi];big=fH(r.hi-r.lo);txt=`Band-stop. Notch at ${fH(f[a.q])}, ${(pk-y[a.q]).toFixed(1)} dB deep; −${X} dB from ${fH(r.lo)} to ${fH(r.hi)}.`}
+    else{big='No notch';txt='Nothing drops '+X+' dB below the passband in this range.'}
+  }else if(a.kind==='flat'&&pk<-40){big='No signal through';txt=`Nothing gets through above ${pk.toFixed(0)} dB. Check the cables, or the passband may be narrower than this scan’s ${fH((f[N-1]-f[0])/(N-1))} steps (a crystal filter, say): set a narrow range in the full console.`}
+  else if(a.kind==='flat'){big='No edges';txt=`The response stays within ${X} dB of its peak over the whole range. ${gl} at ${fH(f[a.p])}.`}
+  else if(a.kind==='band'){edges=[r.lo,r.hi];const c=(r.lo+r.hi)/2;big=fH(r.hi-r.lo);txt=`${name}, −${X} dB from ${fH(r.lo)} to ${fH(r.hi)}, centre ${fH(c)}. ${gl} at ${fH(f[a.p])}.`}
+  else{const fc=a.kind==='low'?r.hi:r.lo;edges=[fc];big=fH(fc);txt=`${name} cut-off (−${X} dB). ${gl} at ${fH(f[a.p])}.`}
+  $('qHero').innerHTML=`<div class="big">${big}</div><p>${txt}${unc?' Levels are relative: calibrate with a Through for true gain or loss.':''}</p>`;
+  const mn=Math.min(...y),top=Math.ceil((pk+3)/10)*10,bot=Math.max(Math.floor(mn/10)*10,top-80),st=top-bot>60?20:10,tk=[];for(let v=top;v>=bot;v-=st)tk.push(v);
+  qFreqPlot($('qCv'),bot,top,tk,{shade:r&&a.kind!=='flat'?[[r.lo,r.hi]]:[],shadeCol:a.kind==='notch'?'--bad':'--ok',hl:[{v:a.lvl,label:'−'+X+' dB'}],vl:edges,series:[{y,col:css('--t2')}],mk:i,mky:y[i],lab:[y[i].toFixed(1)+' dB',fH(f[i])]});
+  $('qHint').textContent='Drag across the chart to read any frequency. The dashed line is '+X+' dB below the peak.';
+  let sf='';
+  if(a.kind==='band'){const r30=qRegions(y.map(v=>-v),-(pk-30)).find(q=>q.i0<=a.p&&a.p<=q.i1);if(r30&&!r30.openLo&&!r30.openHi)sf=qc('Shape factor (30/'+X+' dB)',((r30.hi-r30.lo)/(r.hi-r.lo)).toFixed(2))}
+  $('qRead').innerHTML=qc('Marker',fH(f[i]))+qc('Level at marker',y[i].toFixed(2)+' dB')+qc(pk>0.5?'Peak gain':'Insertion loss',(pk>0.5?pk:-pk).toFixed(2)+' dB')+qc('Type',name)
+    +(a.kind==='band'?qc('Lower edge',fH(r.lo))+qc('Upper edge',fH(r.hi))+qc('Centre',fH((r.lo+r.hi)/2))+qc('Q (centre / bandwidth)',((r.lo+r.hi)/2/(r.hi-r.lo)).toFixed(1))+sf:'');
+  $('qExtra').innerHTML=a.ref>0.5?'<p class="qnote">Amplifiers: the NanoVNA puts out roughly −10 dBm or more, so add an attenuator at the input if the gain is high, and never exceed the CH1 input limit.</p>':'';
+}
+
+// -- options for each task
+function qOptsUI(){
+  const o=$('qOpts'),sel=(id,l,opts,v)=>`<label>${l}<select id="${id}">${opts.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  if(qTask==='vswr'||qTask==='match')o.innerHTML=sel('qTh','Good enough below',[[1.5,'1.5:1'],[2,'2:1'],[3,'3:1']],qOpt.th);
+  else if(qTask==='dtf')o.innerHTML=sel('qCab','Cable type',CABLES.map((c,k)=>[k,c[0]+(c[1]?' · VF '+c[1]:'')]),qOpt.cab)+`<label style="flex:0 1 110px">Velocity factor<input id="qVfIn" type="number" min="0.3" max="1" step="0.01" value="${qVf()}"></label>`;
+  else o.innerHTML=sel('qBwT','Type',[['auto','Detect automatically'],['band','Band-pass or amplifier'],['low','Low-pass'],['high','High-pass'],['notch','Band-stop (notch)']],qOpt.bw)+sel('qLvl','Edges at',[[1,'−1 dB'],[3,'−3 dB'],[6,'−6 dB'],[10,'−10 dB']],qOpt.lvl)+`<label>Look near (MHz, optional)<input id="qNear" type="number" min="0" step="any" inputmode="decimal" placeholder="strongest" value="${+qOpt.near>0?qOpt.near:''}"></label>`;
+  const on=(id,fn)=>{const e=$(id);if(e)e.onchange=fn};
+  on('qTh',e=>{qOpt.th=+e.target.value;qSave();qRun()});
+  on('qCab',e=>{qOpt.cab=+e.target.value;const c=CABLES[qOpt.cab];if(c[1]){qOpt.vf=c[1];$('qVfIn').value=c[1]}qSave();qRender()});
+  on('qVfIn',e=>{const v=+e.target.value;if(v>=.3&&v<=1){qOpt.vf=v;qOpt.cab=CABLES.length-1;$('qCab').value=qOpt.cab;qSave();qRender()}});
+  on('qBwT',e=>{qOpt.bw=e.target.value;qSave();qRun()});
+  on('qLvl',e=>{qOpt.lvl=+e.target.value;qSave();qRun()});
+  on('qNear',e=>{qOpt.near=+e.target.value>0?+e.target.value:0;qSave();qRun()});
+}
+
+// -- starting a task, and the buttons
+function qStart(t){
+  if(curMode!=='vna')setMode('vna');
+  qTask=t;qDemo=t==='dtf'?'cable':'antenna';qSurv=null;qSel=null;
+  $('qTitle').textContent=QT[t];$('trace').value=t==='bw'?'s21':'s11';
+  $('qHero').innerHTML='';$('qRead').innerHTML='';$('qExtra').innerHTML='';$('qBands').innerHTML='';
+  qOptsUI();qShow('quick');qLoadCal();qStat();qRun();
+}
+document.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>qStart(b.dataset.task));
+$('hFull').onclick=()=>{qShow(null);render()};
+$('hStart').onchange=e=>{try{localStorage.setItem('nvnaHome',e.target.checked?'1':'0')}catch(_){}};
+$('hConn').onclick=()=>$('conn').onclick();
+$('menuHome').onclick=()=>qShow('home');
+$('qBack').onclick=()=>qShow('home');
+$('qRescan').onclick=()=>qRun();
+$('qAgain').onclick=async()=>{qTok++;setAuto(false);while(busy)await wait(30);qProg('Measuring…');const s0=seq;await runSweep();qProg(seq===s0?'Measurement failed: '+$('status').textContent:'');qStat()};
+$('qLive').onclick=()=>{qTok++;setAuto(!timer);qStat()};
+$('qFull').onclick=()=>{
+  const t=qTask;
+  if(t==='dtf'){$('cabSel').value=qOpt.cab;$('vf').value=qVf();setTab('tdr')}
+  if(t==='match'){nPlots=2;$('nPlots').value=2;plotSel[0]='mag';plotSel[1]='smith';buildPlots()}
+  if(t!=='dtf'&&sw&&qIdx>=0&&qIdx<sw.f.length)mks[act].idx=qIdx;
+  if(t==='bw'){bw3On=true;$('mkBw').setAttribute('aria-pressed',true);$('mkBwL').value=+qOpt.lvl||3;$('markers').open=true}
+  qShow(null);render();
+};
+$('qCal').onclick=$('qCalChip').onclick=()=>{
+  if(!live){qProg('Connect a NanoVNA to calibrate. The demo data needs no calibration.');return}
+  qTok++;setAuto(false);qCalTask=qTask;std={};
+  const v2=live.mode==='v2';$('pts').value=v2?401:101;$('segs').value=v2?1:4;fullRange();updTot();
+  $('calName').value=QT[qTask]+' – '+devKey(lim);
+  $('calDesc').value='Quick-task calibration for “'+QT[qTask]+'” on '+devKey(lim)+', full frequency range. Instructions followed: '+QCAL[qTask];
+  calUI();updDef();say('');
+  const b=$('defBanner');b.hidden=false;b.textContent='Calibrating for “'+QT[qTask]+'”: '+QCAL[qTask]+' It covers the full range and is stored for this task on this computer.';
+  $('calDlg').showModal();
+};
+{ const go=$('calGo').onclick;
+  $('calGo').onclick=()=>{
+    go();
+    if(!qCalTask||!cal||!live)return;
+    cal.task=qCalTask;cal.deviceKey=devKey(lim);qCalMem[qCalTask]=cal;qCalSrc='task';
+    try{localStorage.setItem(qCalKey(qCalTask),JSON.stringify(cal,(k,v)=>typeof v==='number'?+v.toPrecision(10):v));
+      say('Calibration stored for “'+QT[qCalTask]+'” on this computer'+(qCalTask==='bw'&&!cal.T?', but without a Through, so gain and loss are relative':'')+'. Close this window to measure.')}
+    catch(e){say('Calibration applied, but it could not be stored on this computer ('+e.message+').')}
+  };
+}
+$('calDlg').addEventListener('close',()=>{if(!qCalTask)return;const t=qCalTask;qCalTask=null;if(qTask===t){qLoadCal();qRun()}});
+function qPtr(e){
+  const cv=e.currentTarget,g=cv._q;if(!g||!sw)return;
+  const rc=cv.getBoundingClientRect(),X=e.clientX-rc.left,Y=e.clientY-rc.top;
+  if(g.kind==='f')qIdx=Math.round(Math.max(0,Math.min(1,(X-g.L)/(g.w-g.L-g.R)))*(sw.f.length-1));
+  else if(g.kind==='smith'){let b=0,bd=1e18;sw.g.forEach((p,i)=>{const d=(g.cx+p[0]*g.R-X)**2+(g.cy-p[1]*g.R-Y)**2;if(d<bd){bd=d;b=i}});qIdx=b}
+  else{const d=Math.max(0,(X-g.L)/(g.w-g.L-g.R)*g.xmax),n=g.list.map((p,i)=>[Math.abs(p.d-d),i]).sort((a,b)=>a[0]-b[0])[0];qSel=n&&n[0]<g.xmax*.04?{i:n[1]}:{d}}
+  qRender();
+}
+['qCv','qCv2'].forEach(id=>{const c=$(id);
+  c.onpointerdown=e=>{qDrag=true;qPtr(e)};c.onpointermove=e=>{if(qDrag)qPtr(e)};
+  c.onpointerup=c.onpointercancel=c.onpointerleave=()=>{qDrag=false};
+  c.onkeydown=e=>{if(qTask==='dtf'||!sw)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){qIdx=Math.max(0,Math.min(sw.f.length-1,qIdx+(e.key==='ArrowLeft'?-1:1)));qRender();e.preventDefault()}};
+});
+new MutationObserver(()=>qStat()).observe($('status'),{childList:true,subtree:true,characterData:true});
+// Demo cable for the fault finder: 17.8 m of RG-58 (VF 0.66) with a joint at 6 m, damage at 11.3 m and an open end
+function demoCable(f0,f1,n){
+  const out={f:[],g:[],s21:[]},ev=[[.15,.03],[6,.035],[11.3,.13],[17.8,1]],vf=.66;
+  for(let i=0;i<n;i++){
+    const f=f0+(f1-f0)*i/(n-1),loss=.18*Math.sqrt(f/400e6);let re=(Math.random()-.5)*.003,im=(Math.random()-.5)*.003;
+    ev.forEach(([d,a])=>{const amp=a*10**(-loss*2*d/20),ph=-4*Math.PI*f*d/(vf*C0);re+=amp*Math.cos(ph);im+=amp*Math.sin(ph)});
+    out.f.push(f);out.g.push([re,im]);out.s21.push(-60+(Math.random()-.5));
+  }
+  return out;
+}
+function qInit(){
+  let on=qGet('nvnaHome');$('hStart').checked=on!=='0';
+  if(on!=='0')qShow('home');else qStat();
+}
+
+addEventListener('resize',render);
+sweep();$('mkr').value=100;render();autoConnect();qInit();
+</script>
+</body>
+</html>
