@@ -31,6 +31,7 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - Analysis: pass/fail masks, a TDR (time-domain reflection) view, up to 8 markers with a bandwidth tool, stored traces, and Touchstone import and export.
 - **tinySA:** spectrum analyser with Low/High input stitching, max/min hold, averaging and a waterfall, plus a signal generator with modulation and sweep.
 - **Colour schemes:** Light, Dark, CRT, Terminal, Cyberpunk, Steampunk and Disney.
+- **Layout:** on a computer (a window at least 1100 px wide, with a mouse) the plots fill the window and the readouts, markers, stored traces and analysis sit in a scrolling column on the right. Two plots go side by side, and three or four in a 2×2 grid. On a phone or narrow window it's a single column. ☰ → Layout can force either.
 
 ## Status
 
