@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NanoVNA web console</title>
-<meta name="claude:search" content="A browser console for NanoVNA vector network analysers and tinySA spectrum analysers, with a phone-friendly start page of quick tasks: antenna VSWR, antenna impedance matching, cable fault finding (distance to fault) and filter or amplifier bandwidth. It plots S11 and S21, Smith charts and time-domain reflections, and handles calibration. Similar to NanoVNA-Saver.">
+<title>Fathom · RF analyser</title>
+<meta name="claude:search" content="Fathom, an RF analyser in the browser for NanoVNA vector network analysers and tinySA spectrum analysers, with a phone-friendly start page of quick tasks: antenna VSWR, antenna impedance matching, cable fault finding (distance to fault) and filter or amplifier bandwidth. It plots S11 and S21, Smith charts and time-domain reflections, and handles calibration. Similar to NanoVNA-Saver.">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e9ece5;--panel:#f8f9f5;--ink:#1c2b30;--mute:#5d6e70;--grid:#cdd4cb;--t1:#0d7a70;--t2:#b3432b;--mk:#1c2b30;--line:#c3cbc1;
@@ -66,6 +66,9 @@ button[aria-pressed="true"]{background:var(--t1);color:var(--on1,#fff);border-co
 #plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .phead h2{margin:0}
+.brandname{letter-spacing:.01em}
+.brandname span{font-weight:400;color:var(--mute);font-size:.72em;margin-left:.35em;letter-spacing:0}
+.qtag{font-weight:600;color:var(--ink)!important;margin-top:2px!important}
 .pctl{display:flex;gap:6px;align-items:center}
 .pdel{width:34px;height:34px;padding:0;font-size:20px;line-height:1;border-radius:8px;flex:none}
 .pdel[hidden]{display:none}
@@ -324,7 +327,7 @@ body.qon{overflow:hidden}
 <header>
   <div class="brand"><button id="burger" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button>
     <div class="menu" id="menu" hidden><button id="menuHome">Quick tasks…</button><div class="status" style="padding:2px 8px">Mode</div><div id="modeList" style="display:flex;flex-direction:column;gap:2px"></div><button id="menuCal" class="vo">Calibration…</button><button id="menuClr" class="vo">Discard calibration</button><div class="status" style="padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--line)">Colour scheme</div><div id="themeList" style="display:flex;flex-direction:column;gap:2px"></div><div class="status" style="padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--line)">Layout</div><div id="layoutList" style="display:flex;flex-direction:column;gap:2px"></div></div>
-    <h1>NanoVNA web console</h1></div>
+    <h1 class="brandname">Fathom <span>RF analyser</span></h1></div>
   <div class="status" id="status">Source: <b>demo antenna</b></div>
 </header>
 
@@ -535,7 +538,7 @@ body.qon{overflow:hidden}
 
 <section id="home" class="qov" hidden aria-label="Quick tasks">
  <div class="qwrap">
-  <div class="qtop"><div><h1 class="qh">NanoVNA quick tasks</h1><p class="qsub" id="hStat"></p></div><button id="hConn" class="qbtn go">Connect</button></div>
+  <div class="qtop"><div><h1 class="qh brandname">Fathom <span>RF analyser</span></h1><p class="qsub qtag">Quick tasks</p><p class="qsub" id="hStat"></p></div><button id="hConn" class="qbtn go">Connect</button></div>
   <div class="qcards">
    <button class="qcard" data-task="vswr"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V16M12 6l12 10 12-10M16 44h16"/><path d="M8 22a18 18 0 0 1 0-12M40 22a18 18 0 0 0 0-12" opacity=".6"/></svg><span><b>Antenna VSWR</b><small>Where your antenna is better than 2:1</small></span></button>
    <button class="qcard" data-task="match"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M5 24h38"/><circle cx="32" cy="24" r="11" opacity=".6"/><circle cx="30" cy="20" r="3" fill="currentColor"/></svg><span><b>Antenna match</b><small>Impedance, resonance and a matching network</small></span></button>
@@ -1360,7 +1363,7 @@ function buildCSV(){
   return rows.join('\n')+'\n';
 }
 function buildTouchstone(two){
-  const n=v=>+v.toPrecision(9),L=['! NanoVNA web console export','! Created: '+new Date().toISOString(),'! Source: '+$('status').textContent,'! Points: '+sw.f.length];
+  const n=v=>+v.toPrecision(9),L=['! Fathom RF analyser export','! Created: '+new Date().toISOString(),'! Source: '+$('status').textContent,'! Points: '+sw.f.length];
   if(cal)L.push('! Calibration: '+(cal.name||'unnamed')+(cal.description?' - '+cal.description.split(/\s+/).join(' '):''));
   if(two)L.push('! S12 and S22 were not measured and are written as zero');
   L.push('# Hz S RI R 50');
@@ -1380,7 +1383,7 @@ function renderPNG(){   // the plot canvases (markers included) arranged as on s
   }else{const cr=$('plots').getBoundingClientRect();bodyH=Math.ceil(cr.height);W=Math.ceil(cr.width)+2*pad;H=head+bodyH+tableH+pad}
   const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle=css('--bg');x.fillRect(0,0,W,H);
-  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('NanoVNA web console · '+dispParams()+' · '+(sw&&sw.zs?'zero span at '+fmtF(sw.zs.fc):(+(+$('start').value).toFixed(3))+' to '+(+(+$('stop').value).toFixed(3))+' MHz'),pad,24);
+  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('Fathom · '+dispParams()+' · '+(sw&&sw.zs?'zero span at '+fmtF(sw.zs.fc):(+(+$('start').value).toFixed(3))+' to '+(+(+$('stop').value).toFixed(3))+' MHz'),pad,24);
   x.fillStyle=css('--mute');x.font='12px '+F;x.fillText(new Date().toLocaleString()+(saMode?'':' · '+$('calBadge').textContent),pad,40);
   if(sa){
     const cv=$('pc0'),p=cv.parentElement.getBoundingClientRect(),r=cv.getBoundingClientRect(),ox=pad-p.left,oy=head-p.top;

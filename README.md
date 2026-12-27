@@ -1,6 +1,6 @@
-# RFMeasure
+# Fathom · RF analyser
 
-A browser console for NanoVNA vector network analysers and tinySA spectrum analysers. It's one self-contained HTML file with no install, no build step and no external libraries apart from a Google Font.
+Fathom is a browser-based RF analyser for NanoVNA vector network analysers and tinySA spectrum analysers: it measures antennas, filters, amplifiers and cables, guides you through the common jobs, and helps find faults. It's one self-contained HTML file with no install, no build step and no external libraries apart from a Google Font.
 
 It talks to the instrument over **Web Serial**, so it needs **Chrome or Edge on a computer** with the instrument plugged in by USB. With no instrument connected, it runs on built-in demo data, so you can try everything offline.
 
@@ -8,7 +8,7 @@ It talks to the instrument over **Web Serial**, so it needs **Chrome or Edge on 
 
 Download `index.html` and open it in Chrome or Edge, then press **Connect NanoVNA**. Opening the file locally is the most reliable way: file downloads and folder pickers work there.
 
-If GitHub Pages is turned on for this repository (Settings → Pages → deploy from the `main` branch), the app is also served at `https://shaun-greenwood.github.io/RFMeasure/`.
+If GitHub Pages is turned on for this repository (Settings → Pages → deploy from the `main` branch), the app is also served at `https://shaun-greenwood.github.io/Fathom/`.
 
 ## Quick tasks
 
