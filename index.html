@@ -167,26 +167,49 @@ body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.rea
 :root[data-theme="disney"] :is(input:not([type=checkbox],[type=range]),select,textarea){border:2px solid #9db8f0;border-radius:14px;background:#fff}
 /* ---- spectrum analyser settings: Frequency, Amplitude, Bandwidth and Sweep groups, as on a bench analyser */
 body.sa .bar{display:none}
-.sabar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin-bottom:14px}
-.sabar fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:4px 10px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end;align-content:start;min-width:0}
+.sabar{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.sakeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sakeys button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:6px 10px;min-height:48px;min-width:0}
+.sakeys b{font-size:13px}
+.sakeys span{font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sakeys button[aria-expanded="true"]{background:var(--t1);color:var(--on1,#fff);border-color:var(--t1)}
+.sakeys button[aria-expanded="true"] span{color:inherit;opacity:.85}
+.sarun{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sarun .seg{width:auto;flex:1 1 260px}
+.sabar fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:4px 10px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end;min-width:0}
+.sabar fieldset[hidden]{display:none}
 .sabar legend{font-weight:700;font-size:13px;padding:0 4px}
-.sabar label{flex:1 1 105px;min-width:0}
+.sabar label{flex:1 1 130px;min-width:0;max-width:260px}
 .sabar input,.sabar select{width:100%}
 .seg{display:flex;width:100%;gap:0}
 .seg button{flex:1 1 0;border-radius:0;margin:0;padding-inline:6px;white-space:nowrap;font-size:13px}
 .seg button+button{margin-left:-1px}
 .seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.sabar fieldset>.seg{max-width:420px}
 .sanote{margin:0;width:100%;font-size:12px}
-.sated{display:grid;grid-template-columns:1fr 1fr;gap:0}
-.sated button{border-radius:0;margin:0 0 -1px -1px}
-.sated button:nth-child(1){border-radius:6px 0 0 0}.sated button:nth-child(2){border-radius:0 6px 0 0}.sated button:nth-child(3){border-radius:0 0 0 6px}.sated button:nth-child(4){border-radius:0 0 6px 0}
-@media (min-width:600px){.sabar{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1000px){.sabar{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.saact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sated{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.sated button{border-radius:0;margin:0 0 0 -1px}
+.sated button:first-child{border-radius:6px 0 0 6px}.sated button:last-child{border-radius:0 6px 6px 0}
+@media (max-width:560px){.sakeys{grid-template-columns:repeat(2,minmax(0,1fr))}.sated{grid-template-columns:1fr 1fr}.sated button{margin:0 0 -1px -1px}
+ .sated button:nth-child(1){border-radius:6px 0 0 0}.sated button:nth-child(2){border-radius:0 6px 0 0}.sated button:nth-child(3){border-radius:0 0 0 6px}.sated button:nth-child(4){border-radius:0 0 6px 0}}
+/* on a desktop the analyser menu sits at the top of the right-hand column, like an analyser's soft keys beside its screen */
+body.desk #side>.sabar{order:-1;margin:0}
+body.desk #side .sakeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.desk #side .sated{grid-template-columns:1fr 1fr}
+body.desk #side .sated button{margin:0 0 -1px -1px}
+body.desk #side .sated button:nth-child(1){border-radius:6px 0 0 0}body.desk #side .sated button:nth-child(2){border-radius:0 6px 0 0}body.desk #side .sated button:nth-child(3){border-radius:0 0 0 6px}body.desk #side .sated button:nth-child(4){border-radius:0 0 6px 0}
+body.desk #side .sabar label{max-width:none}
+/* the port advice under the plot heading stays on one line (the full text is in its tooltip) */
+body.sa #saPort{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400!important}
 .sabar[data-fm=ss] label:is(.fcs,.fzs){display:none}
 .sabar[data-fm=cs] label.fss{display:none}
 .sabar[data-fm=zs] :is(label.fss,label.fcs:not(.fzs),.nzs){display:none}
 body.zs #wfBox{display:none}
+/* waterfall settings fold away, so the spectrum and waterfall keep the space */
+.wfsm{font-size:13px;padding:4px 10px;min-height:32px}
+#wfCtl[hidden]{display:none!important}
+#wfCtl #wfClr{display:none}
+body.sa:not(.desk) .pc{height:max(300px,42vh)}
 /* ---- TDR plot: its settings and results sit compactly under the plot */
 #tdrBox{margin-top:8px}
 #tdrBox .row{gap:8px}
@@ -311,7 +334,14 @@ body.qon{overflow:hidden}
 </section>
 
 <section class="sabar so" id="sabar" data-fm="ss" aria-label="Spectrum analyser settings">
- <fieldset><legend>Frequency</legend>
+ <div class="sakeys" role="group" aria-label="Analyser settings">
+  <button data-g="freq" aria-expanded="false" aria-controls="g_freq"><b>Frequency</b><span id="sum_freq"></span></button>
+  <button data-g="amp" aria-expanded="false" aria-controls="g_amp"><b>Amplitude</b><span id="sum_amp"></span></button>
+  <button data-g="bw" aria-expanded="false" aria-controls="g_bw"><b>Bandwidth</b><span id="sum_bw"></span></button>
+  <button data-g="sweep" aria-expanded="false" aria-controls="g_sweep"><b>Sweep</b><span id="sum_sweep"></span></button>
+ </div>
+ <div class="sarun"><div class="seg sast" role="group" aria-label="Sweep type"><button data-st="cont" aria-pressed="false">Continuous</button><button data-st="single" aria-pressed="true" title="One sweep each time you press it">Single</button><button data-st="hold" aria-pressed="false" title="Stop sweeping and keep the trace on screen">Hold</button></div><button id="saConn">Connect tinySA</button><button id="saExp">Export…</button></div>
+ <fieldset id="g_freq" hidden><legend>Frequency</legend>
   <div class="seg" role="group" aria-label="How to set the frequency"><button data-fm="ss" aria-pressed="true">Start/Stop</button><button data-fm="cs" aria-pressed="false">Centre/Span</button><button data-fm="zs" aria-pressed="false" title="Stay on one frequency and show its level against time">Zero span</button></div>
   <label class="fss">Start (MHz)<input id="saStart" type="number" step="any"></label>
   <label class="fss">Stop (MHz)<input id="saStop" type="number" step="any"></label>
@@ -319,25 +349,24 @@ body.qon{overflow:hidden}
   <label class="fcs">Span (MHz)<input id="saSpan" type="number" step="any" min="0"></label>
   <label>Input port<select id="saBand"><option value="auto" selected>Auto (switch and stitch)</option><option value="low">Low port only</option><option value="high">High port only</option></select></label>
   <button id="saFull" class="nzs">Full span</button>
+  <p class="status sanote" id="saRange"></p>
  </fieldset>
- <fieldset><legend>Amplitude</legend>
+ <fieldset id="g_amp" hidden><legend>Amplitude</legend>
   <label>Reference level (dBm)<input id="saRef" type="number" value="0" step="5"></label>
   <label>Scale (dB/div)<select id="saScale"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>20</option></select></label>
  </fieldset>
- <fieldset><legend>Bandwidth</legend>
+ <fieldset id="g_bw" hidden><legend>Bandwidth</legend>
   <label>Resolution bandwidth (RBW)<select id="saRbw"><option value="auto" selected>Auto</option><option value="3">3 kHz</option><option value="10">10 kHz</option><option value="30">30 kHz</option><option value="100">100 kHz</option><option value="300">300 kHz</option><option value="600">600 kHz</option><option value="850">850 kHz</option></select></label>
   <label title="The tinySA has no video filter, so the app applies one to the trace: a narrower video bandwidth averages more neighbouring points (in dB), which steadies noise">Video bandwidth (VBW)<select id="saVbw"><option value="auto" selected>Auto (= RBW)</option><option value="3">RBW ÷ 3</option><option value="10">RBW ÷ 10</option><option value="30">RBW ÷ 30</option><option value="100">RBW ÷ 100</option></select></label>
   <p class="status sanote" id="saVbwNote">VBW is applied by this app to the trace.</p>
  </fieldset>
- <fieldset><legend>Sweep</legend>
-  <div class="seg" role="group" aria-label="Sweep type"><button data-st="cont" aria-pressed="false">Continuous</button><button data-st="single" aria-pressed="true" title="One sweep each time you press it">Single</button><button data-st="hold" aria-pressed="false" title="Stop sweeping and keep the trace on screen">Hold</button></div>
+ <fieldset id="g_sweep" hidden><legend>Sweep</legend>
   <label>Points<select id="saPts"><option>51</option><option>101</option><option selected>201</option><option>290</option></select></label>
   <label>Sweep time (ms)<input id="saTime" type="number" min="1" step="any" placeholder="Auto"></label>
   <label>Smoothing<select id="saSmooth"><option value="1" selected>Off</option><option>3</option><option>5</option><option>9</option><option>15</option></select></label>
   <div class="seg sated" role="group" aria-label="Trace mode"><button id="saClr" title="Back to the live trace: turns off max hold, min hold and averaging">Clear/write</button><button id="saMax" aria-pressed="false">Max hold</button><button id="saMin" aria-pressed="false">Min hold</button><button id="saAvg" aria-pressed="false">Average</button></div>
   <label>Average of<select id="saAvgN"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label>
  </fieldset>
- <div class="saact"><button id="saConn">Connect tinySA</button><button id="saExp">Export…</button><span class="status" id="saRange"></span></div>
 </section>
 
 <div id="desk"><div id="stage">
@@ -359,9 +388,10 @@ body.qon{overflow:hidden}
     <details class="tdrHow"><summary class="status">How to measure</summary><p class="status" style="margin:4px 0 0">Time-domain reflectometry from the S11 sweep: finds where reflections occur along a cable. Calibrate at the cable's near-end connector, leave the far end open or shorted, and sweep as wide as you can, since resolution improves with span (stitched segments help). Click the plot to place the marker.</p></details>
 </div></div>
 <div id="wfHome"><div id="wfBox" class="so" style="margin-top:6px">
-  <div class="row" style="margin:0 0 8px;align-items:end">
+  <div class="row" style="margin:0 0 6px;align-items:center">
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="wfOn" checked> Waterfall</label>
-    <div class="row" id="wfCtl" style="margin:0;align-items:end">
+    <button id="wfSet" class="wfsm" aria-expanded="false" aria-controls="wfCtl">Waterfall settings</button><button id="wfClr2" class="wfsm">Clear</button>
+    <div class="row" id="wfCtl" hidden style="margin:0;align-items:end;flex-basis:100%">
       <label>New lines at<select id="wfDir"><option value="top" selected>Top</option><option value="bottom">Bottom</option></select></label>
       <label>Time covered<select id="wfSpan"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
       <label>Colours<select id="wfPal"><option value="heat" selected>Heat</option><option value="rainbow">Rainbow</option><option value="viridis">Viridis</option><option value="grey">Grey</option></select></label>
@@ -1564,8 +1594,9 @@ function drawPorts(x,L,R,w,T,h,B){   // coloured range bars above the plot, and 
   });
   x.restore();
 }
-function saInfo(){
+function saInfo(){setTimeout(()=>{const e=$('saPort');e.title=e.textContent},0);
   const e=$('saPort');if(!saMode||!sw){e.textContent='';return}
+  e.title='';
   if(sw.zs){e.textContent='Zero span at '+fmtF(sw.zs.fc)+' on the '+sw.zs.port+' port: level against time over '+xAt(sw.zs.T)+'.';return}
   const a=sw.f[0],b=sw.f[sw.f.length-1],P=saPorts(),ok=P.filter(p=>a>=p.lo&&b<=p.hi);
   const bd=$('saBand').value;if(bd!=='auto'){e.textContent='Fixed to the '+(bd==='low'?'Low':'High')+' port (static '+bd+' input mode).';return}
@@ -1595,7 +1626,7 @@ function wfPush(f,v){   // keep up to ten minutes of sweeps; a changed span or p
 }
 function drawWf(){
   if(!saMode)return;
-  const on=$('wfOn').checked;$('wfCtl').style.display=on?'':'none';$('wf').style.display=on?'':'none';
+  const on=$('wfOn').checked;$('wfSet').hidden=$('wfClr2').hidden=!on;if(!on)$('wfCtl').hidden=true;$('wfSet').setAttribute('aria-expanded',!$('wfCtl').hidden);$('wf').style.display=on?'':'none';
   if(!on||!sw)return;
   const cv=$('wf'),span=+$('wfSpan').value,T=6,B=24,PX=4;   // fixed 4 pixels per second: a longer span just makes the display taller
   cv.style.height=(T+B+Math.round(span*PX))+'px';
@@ -1679,9 +1710,23 @@ function saUI(){   // copy the current settings into the panel (but never into a
   const a=document.activeElement,put=(id,v)=>{if(a!==$(id)&&isFinite(v))$(id).value=+(+v).toFixed(6)};
   put('saStart',rngC.s);put('saStop',rngC.e);put('saSpan',rngC.e-rngC.s);put('saCen',saFm==='zs'&&saZc!=null?saZc:(rngC.s+rngC.e)/2);
   S.querySelectorAll('[data-fm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fm===saFm));
+  S.querySelectorAll('.sakeys [data-g]').forEach(b=>{const o=b.dataset.g===saOpen;b.setAttribute('aria-expanded',o);$('g_'+b.dataset.g).hidden=!o});
+  saSums();
+  const home=deskOn?$('side'):null;   // desktop: menu at the top of the right-hand column; otherwise above the plots
+  if(home&&S.parentElement!==home)home.prepend(S);else if(!home&&S.parentElement!==document.querySelector('main'))$('desk').before(S);
   const st=timer?'cont':saSt==='cont'?'single':saSt;
   S.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===st));
-  $('saRange').textContent=$('range').textContent+(saFm==='zs'?' · zero span: '+xAt(saZsTime())+' sweep':'');
+  $('saRange').textContent=$('range').textContent.replace('Range: ','Instrument range: ')+(saFm==='zs'?' · zero span: '+xAt(saZsTime())+' sweep':'');
+}
+var saOpen=null;
+document.querySelectorAll('.sakeys [data-g]').forEach(b=>b.onclick=()=>{saOpen=saOpen===b.dataset.g?null:b.dataset.g;saUI();sizeDesk();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&saOpen&&document.body.classList.contains('sa')){saOpen=null;saUI();render()}});
+function saSums(){
+  const mhz=v=>+(+v).toFixed(v>=100?2:3),rb=$('saRbw'),vb=$('saVbw'),tr={max:'max hold',min:'min hold',avg:'average '+$('saAvgN').value}[saTrMode];
+  $('sum_freq').textContent=saFm==='zs'?'Zero span · '+mhz(saZc!=null?saZc:(rngC.s+rngC.e)/2)+' MHz':saFm==='cs'?'Centre '+mhz((rngC.s+rngC.e)/2)+' · span '+mhz(rngC.e-rngC.s)+' MHz':mhz(rngC.s)+' – '+mhz(rngC.e)+' MHz';
+  $('sum_amp').textContent='Ref '+(+$('saRef').value||0)+' dBm · '+$('saScale').value+' dB/div';
+  $('sum_bw').textContent='RBW '+(rb.value==='auto'?'auto':rb.options[rb.selectedIndex].text)+' · VBW '+(vb.value==='auto'?'auto':'÷'+vb.value);
+  $('sum_sweep').textContent=$('saPts').value+' pts · '+(+$('saTime').value>0?$('saTime').value+' ms':'auto')+(tr?' · '+tr:'')+(+$('saSmooth').value>1?' · smooth '+$('saSmooth').value:'');
 }
 function saGo(){if(!timer&&saSt!=='hold')runSweep();else saUI()}   // after a settings change: sweep once, unless continuous (it picks it up) or held
 function saSetRange(a,b){if(!(b>a))return;$('start').value=a;$('stop').value=b;clampRange(true);saGo()}
@@ -1706,8 +1751,11 @@ $('sabar').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
   saUI();
 });
 $('saTime').onchange=()=>{if(live)live.cfgSA=null;saGo()};
+['saRef','saScale','saRbw','saVbw','saPts','saSmooth','saAvgN','saBand'].forEach(id=>$(id).addEventListener('change',()=>saUI()));
 $('saVbw').onchange=$('saSmooth').onchange=()=>{if(saRaw&&saMode)setSA(saRaw.f,saRaw.v,true)};
 $('saExp').onclick=()=>$('expBtn').click();
+$('wfSet').onclick=()=>{$('wfCtl').hidden=!$('wfCtl').hidden;$('wfSet').setAttribute('aria-expanded',!$('wfCtl').hidden);render()};
+$('wfClr2').onclick=()=>$('wfClr').click();
 
 // ---- spectrum-analyser trace options: max hold and min hold are extra dashed traces, averaging replaces the live trace
 let saHold={max:false,min:false,avg:false},saMaxA=null,saMinA=null,saAvgBuf=[],saKey='';   // saHold stays false now: a held trace is the displayed trace itself
