@@ -1028,7 +1028,7 @@ function buildPlots(){
   const ti=plotSel.slice(0,nPlots).indexOf('tdr');
   if(ti>=0&&!document.body.classList.contains('sa'))$('pc'+ti).parentElement.appendChild($('tdrBox'));   // cable type, velocity factor and results under the TDR plot   // the waterfall sits directly under the spectrum, in the same pane
 }
-$('nPlots').onchange=e=>{nPlots=+e.target.value;if(draw){draw=null;drawMsg()}buildPlots();render()};
+$('nPlots').onchange=e=>{nPlotsUser=true;nPlots=+e.target.value;if(draw){draw=null;drawMsg()}buildPlots();render()};
 function drawPlots(){
   for(let i=0;i<nPlots;i++){
     const cv=$('pc'+i),k=plotSel[i];
@@ -2296,13 +2296,17 @@ $('trace').onchange=render;$('mkr').oninput=()=>{mks[act].idx=+$('mkr').value;re
 
 // ---- desktop layout: on a computer (a wide window with a mouse) the plots fill the window beside a column of tools.
 // ☰ → Layout can force the desktop or the compact (one-column) layout; the choice is kept in localStorage as nvnaLayout.
-var deskOn=false;
+var deskOn=false,nPlotsUser=false;
 const LAYOUTS=[['auto','Automatic'],['desk','Desktop: plots beside tools'],['compact','Compact: one column']];
 function layoutPref(){try{const v=localStorage.getItem('nvnaLayout');return LAYOUTS.some(a=>a[0]===v)?v:'auto'}catch(e){return 'auto'}}
 function isDesk(){const p=layoutPref();return p==='auto'?innerWidth>=1100&&matchMedia('(hover:hover) and (pointer:fine)').matches:p==='desk'}
 function applyLayout(){
   const d=isDesk();
   if(d!==deskOn){deskOn=d;document.body.classList.toggle('desk',d);if(d)$('markers').open=true}
+  // VNA plots: two side by side (magnitude and Smith chart) on a desktop, one on a phone, until the Plots menu is used
+  if(!nPlotsUser){const want=d?2:1;
+    if(curMode==='vna'&&nPlots!==want){nPlots=want;$('nPlots').value=want;buildPlots()}
+    else if(curMode!=='vna'&&plotsV&&!plotsV.touched)plotsV.n=want}
   const p=layoutPref(),l=$('layoutList');
   l.innerHTML=LAYOUTS.map(([k,n])=>`<button data-l="${k}" aria-pressed="${k===p}">${n}${k==='auto'?' ('+(d?'desktop':'compact')+' now)':''}</button>`).join('');
   l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();try{localStorage.setItem('nvnaLayout',b.dataset.l)}catch(_){}applyLayout();render()});
