@@ -1715,7 +1715,7 @@ async function withDev(fn){   // device commands wait for any sweep in progress
 
 // ---- spectrum-analyser settings panel (Frequency / Amplitude / Bandwidth / Sweep). The panel's own Start, Stop, Centre
 // and Span boxes drive the shared Start/Stop fields, so every other part of the app still reads the range from rngC.
-var saFm='ss',saSt='single',saZc=null,saZsNow=null;
+var saFm='ss',saSt='cont',saZc=null,saZsNow=null;
 function saZsTime(){return +$('saTime').value>0?+$('saTime').value/1e3:.1}   // zero span needs a sweep time; Auto means 100 ms
 function saPost(v){   // the software video filter (moving average in dB) and trace smoothing (moving average in power)
   const N=v.length,avg=(a,k,lin)=>{if(k<2)return a;const h=Math.floor(k/2),u=lin?a.map(d=>10**(d/10)):a;
@@ -1781,7 +1781,7 @@ $('sabar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{
   saGo();saUI();
 });
 $('sabar').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
-  saSt=b.dataset.st;
+  saSt=b.dataset.st;autoPref.sa=saSt==='cont';
   if(saSt==='cont'){if(!timer)setAuto(true)}
   else{if(timer)setAuto(false);if(saSt==='single')runSweep()}
   saUI();
@@ -1986,7 +1986,7 @@ $('sgConn').onclick=async()=>{
 };
 function setMode(m){
   if(m===curMode)return;
-  setAuto(false);
+  setAuto(false);setTimeout(consoleAuto,0);   // the new mode starts sweeping continuously unless it was turned off there
   rng[curMode]={s:$('start').value,e:$('stop').value};   // park the state of the mode we leave
   if(curMode==='sa'){swS=sw;statS=$('status').innerHTML;limS=lim}
   else if(curMode==='vna'){swV=sw;statV=$('status').innerHTML;limV=lim;plotsV={n:nPlots,sel:plotSel.slice()};trV=$('trace').value}
@@ -2282,7 +2282,15 @@ function setAuto(on){
     }
   })();
 }
-$('auto').onclick=()=>setAuto(!timer);
+$('auto').onclick=()=>{setAuto(!timer);autoPref[curMode]=!!timer};
+// Continuous sweeping is the default in the console (network and spectrum analyser). Turning it off in a mode is
+// remembered for that mode until the page is reloaded; quick tasks, calibration and mode changes pause it as before.
+var autoPref={vna:true,sa:true};
+function consoleAuto(){
+  if(timer||!$('home').hidden||!$('quick').hidden||qTask||$('calDlg').open||!(curMode in autoPref)||!autoPref[curMode])return;
+  if(curMode==='sa'){saSt='cont';saUI()}
+  setAuto(true);
+}
 $('trace').onchange=render;$('mkr').oninput=()=>{mks[act].idx=+$('mkr').value;render()};
 // (marker clicks and arrow keys are wired per plot in buildPlots)
 
@@ -2367,6 +2375,7 @@ const qVf=()=>+qOpt.vf||.66;
 function qShow(v){   // 'home', 'quick' or null (full console)
   qHome=v==='home';$('home').hidden=v!=='home';$('quick').hidden=v!=='quick';document.body.classList.toggle('qon',!!v);
   if(v!=='quick'){qTok++;qTask=null;if(v==='home')setAuto(false)}
+  if(!v)setTimeout(consoleAuto,0);   // entering the console: continuous sweeping by default
   toggleMenu(false);qStat();
 }
 function qStat(){
@@ -2872,7 +2881,7 @@ $('qCal').onclick=$('qCalChip').onclick=()=>{
     catch(e){say('Calibration applied, but it could not be stored on this computer ('+e.message+').')}
   };
 }
-$('calDlg').addEventListener('close',()=>{if(!qCalTask)return;const t=qCalTask;qCalTask=null;if(qTask===t){qLoadCal();qRun()}});
+$('calDlg').addEventListener('close',()=>{if(!qCalTask){setTimeout(consoleAuto,0);return}const t=qCalTask;qCalTask=null;if(qTask===t){qLoadCal();qRun()}});
 function qPtr(e){
   const cv=e.currentTarget,g=cv._q;if(!g||!sw)return;
   const rc=cv.getBoundingClientRect(),X=e.clientX-rc.left,Y=e.clientY-rc.top;
@@ -2899,7 +2908,7 @@ function demoCable(f0,f1,n){
 }
 function qInit(){
   let on=qGet('nvnaHome');$('hStart').checked=on!=='0';
-  if(on!=='0')qShow('home');else qStat();
+  if(on!=='0')qShow('home');else{qStat();setTimeout(consoleAuto,0)}
 }
 
 addEventListener('resize',render);
