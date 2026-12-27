@@ -1578,7 +1578,7 @@ $('saRbw').onchange=()=>{if(live)live.cfgSA=null};
 function buildModes(){
   const l=$('modeList');
   l.innerHTML=[['vna','VNA mode (NanoVNA)'],['sa','Spectrum analyser (tinySA)'],['sg','Signal generator (tinySA)']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===curMode}">${n}</button>`).join('');
-  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();setMode(b.dataset.m)});
+  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMenu(false);setMode(b.dataset.m)});   // the menu closes once a mode is chosen
 }
 function setModeOld(m){
   const toSA=m==='sa';if(toSA===saMode)return;
@@ -2309,7 +2309,7 @@ function applyLayout(){
     else if(curMode!=='vna'&&plotsV&&!plotsV.touched)plotsV.n=want}
   const p=layoutPref(),l=$('layoutList');
   l.innerHTML=LAYOUTS.map(([k,n])=>`<button data-l="${k}" aria-pressed="${k===p}">${n}${k==='auto'?' ('+(d?'desktop':'compact')+' now)':''}</button>`).join('');
-  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();try{localStorage.setItem('nvnaLayout',b.dataset.l)}catch(_){}applyLayout();render()});
+  l.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMenu(false);try{localStorage.setItem('nvnaLayout',b.dataset.l)}catch(_){}applyLayout();render()});
 }
 function sizeDesk(){   // desktop: share the window's height between the plots, and let the tool column scroll on its own
   const side=$('side'),pl=$('plots');if(!side||!pl)return;
