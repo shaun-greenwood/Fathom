@@ -109,7 +109,7 @@ body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.rea
 :root[data-theme="crt"] :is(input:not([type=checkbox],[type=range]),select,textarea){background:#0f1a12;color:#8dff9c;font-family:"Courier New",Courier,monospace;border:2px solid #5a625d;border-radius:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,.8)}
 :root[data-theme="crt"] .tabs button{text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#2a322e}
 :root[data-theme="crt"] .tabs button[aria-selected="true"]{color:#c23b22;border-bottom-color:#c23b22}
-:root[data-theme="crt"] :is(.pc,#wf,#tdrCv){width:calc(100% - 28px);margin:14px;border-radius:26px/20px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#0b2a14 0%,#04140a 70%,#020a04 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 6px rgba(120,255,150,.3),0 0 0 6px #202422,0 0 0 9px #8a9087,0 0 0 11px #2c302e,0 6px 12px rgba(0,0,0,.5)}
+:root[data-theme="crt"] :is(.pc,#wf){width:calc(100% - 28px);margin:14px;border-radius:26px/20px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#0b2a14 0%,#04140a 70%,#020a04 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 6px rgba(120,255,150,.3),0 0 0 6px #202422,0 0 0 9px #8a9087,0 0 0 11px #2c302e,0 6px 12px rgba(0,0,0,.5)}
 :root[data-theme="crt"] .pc.smith{margin:14px auto}
 :root[data-theme="terminal"] body{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace}
 /* ---- cyberpunk: neon wireframe, chamfered plates, angular buttons */
@@ -165,6 +165,15 @@ body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.rea
 :root[data-theme="disney"] button[aria-pressed="true"]{color:#fff;border-color:#f2c14e;background:linear-gradient(180deg,#ff8fa0,#e8344d 60%,#c4223a);box-shadow:0 1px 0 #8f1427,inset 0 2px 5px rgba(0,0,0,.25)}
 :root[data-theme="disney"] .tabs button[aria-selected="true"]{color:#e8344d;border-bottom-color:#f2c14e}
 :root[data-theme="disney"] :is(input:not([type=checkbox],[type=range]),select,textarea){border:2px solid #9db8f0;border-radius:14px;background:#fff}
+/* ---- TDR plot: its settings and results sit compactly under the plot */
+#tdrBox{margin-top:8px}
+#tdrBox .row{gap:8px}
+#tdrBox select{max-width:240px}
+#tdrBox .read{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;margin-top:6px!important}
+#tdrBox .read div{background:none;border:0;padding:2px 0;border-bottom:1px solid var(--line);border-radius:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#tdrBox .read span{font-size:12px}
+#tdrBox .read strong{font-size:14px;text-align:right}
+.tdrHow{margin-top:6px}.tdrHow summary{font-size:12px}
 /* ---- desktop layout (body.desk): the plots fill the window on the left, the tools scroll in a column on the right */
 #side{display:flex;flex-direction:column}
 #side>#markers{order:1}#side>#traces{order:2}#side>.read{order:3}#side>#analysis{order:4}
@@ -294,6 +303,16 @@ body.qon{overflow:hidden}
   <span class="status so" id="saPort" style="align-self:center;font-weight:600"></span>
 </div>
 <div id="plots"></div>
+<div id="tdrHome" hidden><div id="tdrBox">
+    <div class="row" style="align-items:end;margin:0 0 8px">
+      <label>Cable type<select id="cabSel"></select></label>
+      <label>Velocity factor<input id="vf" type="number" min="0.3" max="1" step="0.01" value="0.66"></label>
+      <label>Plot range (m)<input id="tdrMax" type="number" min="0" step="any" placeholder="auto"></label>
+      <button id="tdrAuto">Auto peak</button>
+    </div>
+    <div class="read" id="tdrOut" style="margin-top:8px"></div>
+    <details class="tdrHow"><summary class="status">How to measure</summary><p class="status" style="margin:4px 0 0">Time-domain reflectometry from the S11 sweep: finds where reflections occur along a cable. Calibrate at the cable's near-end connector, leave the far end open or shorted, and sweep as wide as you can, since resolution improves with span (stitched segments help). Click the plot to place the marker.</p></details>
+</div></div>
 <div id="wfHome"><div id="wfBox" class="so" style="margin-top:6px">
   <div class="row" style="margin:0 0 8px;align-items:end">
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="wfOn" checked> Waterfall</label>
@@ -364,9 +383,9 @@ body.qon{overflow:hidden}
 </section>
 
 <section class="panel" id="analysis" style="margin-top:14px">
-  <h2>Analysis</h2>
-  <div class="tabs" role="tablist"><button role="tab" id="tabMask" aria-selected="true" aria-controls="paneMask">Masks</button><button role="tab" id="tabTdr" aria-selected="false" aria-controls="paneTdr">TDR</button></div>
-  <div id="paneMask" role="tabpanel" aria-labelledby="tabMask">
+  <h2>Masks</h2>
+  
+  <div id="paneMask">
     <p class="status" id="maskInfo" style="margin:0"></p>
     <div class="mkgrp"><h3>From the current trace</h3>
       <div class="row" style="align-items:end"><label>Tolerance ± (dB)<input id="mkTol" type="number" value="3" min="0.1" step="0.5"></label><button id="mkTrace">Use current trace as mask</button></div></div>
@@ -378,17 +397,6 @@ body.qon{overflow:hidden}
       <p class="status" id="drHint" style="margin:0"></p>
       <div class="row"><button id="drUp">Upper limit</button><button id="drLo">Lower limit</button><button id="drUndo">Undo point</button><button id="drDone" class="go">Done</button><button id="drCancel">Cancel</button></div></div>
     <div class="row"><button id="maskClr">Clear mask</button></div>
-  </div>
-  <div id="paneTdr" role="tabpanel" aria-labelledby="tabTdr" hidden>
-    <p class="status" style="margin:0">Time-domain reflectometry from the S11 sweep: finds where reflections occur along a cable. Calibrate at the cable's near-end connector, leave the far end open or shorted, and sweep as wide as you can, since resolution improves with span (stitched segments help). Click the plot to place the marker.</p>
-    <div class="row" style="align-items:end">
-      <label>Cable type<select id="cabSel"></select></label>
-      <label>Velocity factor<input id="vf" type="number" min="0.3" max="1" step="0.01" value="0.66"></label>
-      <label>Plot range (m)<input id="tdrMax" type="number" min="0" step="any" placeholder="auto"></label>
-      <button id="tdrAuto">Auto peak</button>
-    </div>
-    <canvas id="tdrCv" tabindex="0" aria-label="Time domain reflection plot; click to place marker" style="height:240px;cursor:crosshair"></canvas>
-    <div class="read" id="tdrOut"></div>
   </div>
 </section>
 </aside></div>
@@ -568,7 +576,7 @@ function render(){
   if(mkN&&mkN!==N){const sc=i=>Math.round(i*(N-1)/(mkN-1));mks.forEach(k=>{k.idx=sc(k.idx);if(k.ref!==null)k.ref=sc(k.ref)})}
   mkN=N;mks.forEach(k=>{k.idx=Math.min(k.idx,N-1);if(k.ref!==null)k.ref=Math.min(k.ref,N-1)});
   m.value=mks[act].idx;mkUI();stCmp();
-  drawPlots();readout(+m.value);showMask();drawTdr();drawWf();saInfo();
+  drawPlots();readout(+m.value);showMask();drawWf();saInfo();
   if(qTask)qRender();
   deskCheck();
 }
@@ -706,14 +714,8 @@ function showBand(){
   o.innerHTML=h;
 }
 // ---- tabs + masks (a mask = limit segments the displayed trace must stay under ('max') or over ('min'))
-let tdrOn=false;
-function setTab(t){
-  tdrOn=t==='tdr';
-  [['Mask','mask'],['Tdr','tdr']].forEach(([n,k])=>{$('tab'+n).setAttribute('aria-selected',t===k);$('pane'+n).hidden=t!==k});
-  if(t!=='mask'&&draw){draw=null;drawMsg()}
-  render();
-}
-$('tabMask').onclick=()=>setTab('mask');$('tabTdr').onclick=()=>setTab('tdr');
+// TDR is now one of the main plot types; showTdr() makes the first plot a TDR plot (used by the quick cable task)
+function showTdr(){if(!plotSel.slice(0,nPlots).includes('tdr')){plotSel[0]='tdr';buildPlots()}render()}
 
 let mask=null,draw=null,geom=null;
 const trKey=()=>$('trace').value, trVal=i=>trKey()==='s11'?db(...sw.g[i]):sw.s21[i];
@@ -814,7 +816,7 @@ $('drDone').onclick=()=>{
 };
 $('drCancel').onclick=()=>{draw=null;render();drawMsg()};
 $('maskClr').onclick=()=>{mask=null;draw=null;render();drawMsg()};
-drawMsg();setTab('mask');
+drawMsg();
 
 // ---- TDR: window + zero-pad + inverse FFT of the S11 sweep gives |reflection| versus round-trip delay
 const C0=299792458;
@@ -871,9 +873,9 @@ function tdrEstimate(){
   return {t:s.t,hits:s.hits,n:s.n,conf:s.ratio>=.85?'high':'medium'};
 }
 const niceUp=v=>{const p=10**Math.floor(Math.log10(v));return p*[1,2,5,10].find(s=>s*p>=v*.9999)};
-function drawTdr(){
-  if(!tdrOn||!sw)return;
-  const o=$('tdrOut'),vf=+$('vf').value||.66,r=tdrCompute(),{x,w,h}=setup($('tdrCv'));
+function drawTdr(cv){
+  if(!sw)return;
+  const o=$('tdrOut'),vf=+$('vf').value||.66,r=tdrCompute(),{x,w,h}=setup(cv);
   x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';
   if(!r){o.innerHTML='';x.fillStyle=css('--mute');x.fillText('Need at least 16 sweep points.',10,20);return}
   const dd=C0*vf*r.dt/2,res=1.44*C0*vf/(2*r.span),dAll=r.nb*dd;
@@ -882,7 +884,7 @@ function drawTdr(){
   const user=+$('tdrMax').value;
   const xmax=Math.min(dAll,user>0?user:dE!==null?Math.max(dE*1.2,res*3):niceUp(res*40));   // show the whole cable plus ~20% beyond its end
   const L=44,R=10,T=8,B=24,lo=-80,hi=0,px=d=>L+(w-L-R)*d/xmax,py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
-  tdrGeom={L,R,w,xmax};
+  tdrGeom=cv._tdr={L,R,w,xmax};
   x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.lineWidth=1;x.textAlign='right';
   for(let v=hi;v>=lo;v-=10){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v,L-6,y+4)}
   x.textAlign='center';const st=niceUp(xmax/5);
@@ -896,21 +898,21 @@ function drawTdr(){
     const mi=Math.min(r.nb-1,Math.round(tm/r.dt)),len=dm,X=px(dm);
     x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.restore();
     x.fillStyle=css('--mk');x.beginPath();x.arc(X,py(r.dB[mi]),4,0,7);x.fill();x._occ.push({x:X-6,y:py(r.dB[mi])-6,w:12,h:12});placeText(x,len.toFixed(3)+' m',X,py(r.dB[mi]),{l:L,t:T,r:w-R,b:h-B});
-    html=card('Round-trip delay',(tm*1e9).toFixed(2)+' ns')+card('Electrical delay (one way)',(tm/2*1e9).toFixed(3)+' ns')+card('Physical length',len.toFixed(3)+' m / '+(len/.3048).toFixed(2)+' ft')+card('Reflection at marker',r.dB[mi].toFixed(1)+' dB')+html;
+    html=card('Round-trip delay',(tm*1e9).toFixed(2)+' ns')+card('One-way delay',(tm/2*1e9).toFixed(3)+' ns')+card('Physical length',len.toFixed(3)+' m / '+(len/.3048).toFixed(2)+' ft')+card('Reflection at marker',r.dB[mi].toFixed(1)+' dB')+html;
   }else html=card('Result','no clear reflection; click the plot to place a marker')+html;
-  if(est){const Le=est.t*C0*vf/2;html=card('Estimated cable length',Le.toFixed(3)+' m / '+(Le/.3048).toFixed(2)+' ft')+card('Estimate confidence',est.conf+' · '+est.hits+' of '+est.n+' spans agree')+html}
+  if(est){const Le=est.t*C0*vf/2;html=card('Estimated cable length',Le.toFixed(3)+' m / '+(Le/.3048).toFixed(2)+' ft')+card('Confidence',est.conf+' ('+est.hits+'/'+est.n+' spans)')+html}
   o.innerHTML=html;
 }
-$('tdrCv').onclick=e=>{
-  if(!tdrGeom)return;const g=tdrGeom,rc=e.target.getBoundingClientRect();
+function tdrClick(e){
+  const g=e.currentTarget._tdr||tdrGeom;if(!g)return;const rc=e.currentTarget.getBoundingClientRect();
   const d=(e.clientX-rc.left-g.L)/(g.w-g.L-g.R)*g.xmax;
   tdrMan=Math.max(0,2*d/(C0*(+$('vf').value||.66)));render();
-};
+}
 
 // ---- configurable main plots: 1 to 4 panels, each one of magnitude / Smith / phase / unwrapped phase / group delay
-const KINDS=[['mag','Magnitude'],['vswr','VSWR'],['smith','Smith chart'],['phase','Phase'],['uphase','Unwrapped phase'],['gd','Group delay']];
+const KINDS=[['mag','Magnitude'],['vswr','VSWR'],['smith','Smith chart'],['tdr','TDR (distance)'],['phase','Phase'],['uphase','Unwrapped phase'],['gd','Group delay']];
 let nPlots=1;const plotSel=['mag','smith','phase','uphase'];
-function plotTitle(k){if(k==='vswr'&&!saMode)return 'VSWR (S11)';if(saMode)return 'Spectrum (dBm)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');const p=$('trace').value.toUpperCase();return k==='smith'?'Smith chart (S11)':k==='mag'?p+' magnitude (dB)':k==='phase'?p+' phase (°)':k==='uphase'?p+' unwrapped phase (°)':p+' group delay (ns)'}
+function plotTitle(k){if(k==='vswr'&&!saMode)return 'VSWR (S11)';if(k==='tdr'&&!saMode)return 'TDR: reflections along the cable (S11)';if(saMode)return 'Spectrum (dBm)'+({max:' · max hold',min:' · min hold',avg:' · averaged'}[saTrMode]||'');const p=$('trace').value.toUpperCase();return k==='smith'?'Smith chart (S11)':k==='mag'?p+' magnitude (dB)':k==='phase'?p+' phase (°)':k==='uphase'?p+' unwrapped phase (°)':p+' group delay (ns)'}
 function plotClick(e,i){
   if(!sw)return;const k=plotSel[i];if(k==='smith')return;
   if(draw){if(k==='mag')drawTap(e);return}
@@ -918,14 +920,18 @@ function plotClick(e,i){
   setIdx(Math.round(Math.max(0,Math.min(1,t))*(sw.f.length-1)));
 }
 function buildPlots(){
-  $('wfHome').appendChild($('wfBox'));
+  $('wfHome').appendChild($('wfBox'));$('tdrHome').appendChild($('tdrBox'));
   $('plots').innerHTML=Array.from({length:nPlots},(_,i)=>`<div class="panel"><div class="phead"><h2 id="pt${i}"></h2><select id="ps${i}" aria-label="Plot ${i+1} type">${KINDS.map(([k,n])=>`<option value="${k}"${plotSel[i]===k?' selected':''}>${n}</option>`).join('')}</select></div><canvas class="pc" id="pc${i}" tabindex="0"></canvas></div>`).join('');
   for(let i=0;i<nPlots;i++){
-    $('ps'+i).onchange=e=>{plotSel[i]=e.target.value;render()};
-    $('pc'+i).onclick=e=>plotClick(e,i);
-    $('pc'+i).onkeydown=e=>{if(e.key==='ArrowLeft')setIdx(mks[act].idx-1);if(e.key==='ArrowRight')setIdx(mks[act].idx+1)};
+    $('ps'+i).onchange=e=>{const was=plotSel[i];plotSel[i]=e.target.value;if(was==='tdr'||plotSel[i]==='tdr')buildPlots();render()};
+    $('pc'+i).onclick=e=>plotSel[i]==='tdr'?tdrClick(e):plotClick(e,i);
+    $('pc'+i).onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const dn=e.key==='ArrowLeft';
+      if(plotSel[i]==='tdr'){const g=$('pc'+i)._tdr;if(!g||!sw)return;const vf=+$('vf').value||.66,cur=tdrMan!=null?tdrMan:(tdrEstimate()||{}).t||0;tdrMan=Math.max(0,cur+(dn?-1:1)*2*(g.xmax/200)/(C0*vf));render();e.preventDefault();return}
+      setIdx(mks[act].idx+(dn?-1:1))};
   }
-  if(document.body.classList.contains('sa')&&$('pc0'))$('pc0').parentElement.appendChild($('wfBox'));   // the waterfall sits directly under the spectrum, in the same pane
+  if(document.body.classList.contains('sa')&&$('pc0'))$('pc0').parentElement.appendChild($('wfBox'));
+  const ti=plotSel.slice(0,nPlots).indexOf('tdr');
+  if(ti>=0&&!document.body.classList.contains('sa'))$('pc'+ti).parentElement.appendChild($('tdrBox'));   // cable type, velocity factor and results under the TDR plot   // the waterfall sits directly under the spectrum, in the same pane
 }
 $('nPlots').onchange=e=>{nPlots=+e.target.value;if(draw){draw=null;drawMsg()}buildPlots();render()};
 function drawPlots(){
@@ -933,7 +939,7 @@ function drawPlots(){
     const cv=$('pc'+i),k=plotSel[i];
     cv.className='pc'+(k==='smith'?' smith':'');cv.style.boxShadow='';
     $('pt'+i).textContent=plotTitle(k);cv.setAttribute('aria-label',plotTitle(k)+'; click to place marker');
-    k==='mag'?drawMag(cv):k==='smith'?drawSmith(cv):drawRect(cv,k);
+    k==='mag'?drawMag(cv):k==='smith'?drawSmith(cv):k==='tdr'?drawTdr(cv):drawRect(cv,k);
   }
 }
 function drawRect(cv,k){
@@ -2622,7 +2628,7 @@ $('qAgain').onclick=async()=>{qTok++;setAuto(false);while(busy)await wait(30);qP
 $('qLive').onclick=()=>{qTok++;setAuto(!timer);qStat()};
 $('qFull').onclick=()=>{
   const t=qTask;
-  if(t==='dtf'){$('cabSel').value=qOpt.cab;$('vf').value=qVf();setTab('tdr')}
+  if(t==='dtf'){$('cabSel').value=qOpt.cab;$('vf').value=qVf();showTdr()}
   if(t==='match'){nPlots=2;$('nPlots').value=2;plotSel[0]='mag';plotSel[1]='smith';buildPlots()}
   if(t!=='dtf'&&sw&&qIdx>=0&&qIdx<sw.f.length)mks[act].idx=qIdx;
   if(t==='bw'){bw3On=true;$('mkBw').setAttribute('aria-pressed',true);$('mkBwL').value=+qOpt.lvl||3;$('markers').open=true}
