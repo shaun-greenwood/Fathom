@@ -66,6 +66,9 @@ button[aria-pressed="true"]{background:var(--t1);color:var(--on1,#fff);border-co
 #plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .phead h2{margin:0}
+.pctl{display:flex;gap:6px;align-items:center}
+.pdel{width:34px;height:34px;padding:0;font-size:20px;line-height:1;border-radius:8px;flex:none}
+.pdel[hidden]{display:none}
 .pc{height:300px;cursor:crosshair}
 .pc.smith{cursor:default}   /* same size as the other plots; the chart is drawn as a centred circle */
 .mt{border-collapse:collapse;width:100%;font-size:13px}
@@ -1054,7 +1057,7 @@ function plotClick(e,i){
 }
 function buildPlots(){
   $('wfHome').appendChild($('wfBox'));$('tdrHome').appendChild($('tdrBox'));
-  $('plots').innerHTML=Array.from({length:nPlots},(_,i)=>`<div class="panel"><div class="phead"><h2 id="pt${i}"></h2><select id="ps${i}" aria-label="Plot ${i+1} type">${KINDS.map(([k,n])=>`<option value="${k}"${plotSel[i]===k?' selected':''}>${n}</option>`).join('')}</select></div><canvas class="pc" id="pc${i}" tabindex="0"></canvas></div>`).join('');
+  $('plots').innerHTML=Array.from({length:nPlots},(_,i)=>`<div class="panel"><div class="phead"><h2 id="pt${i}"></h2><span class="pctl"><select id="ps${i}" aria-label="Plot ${i+1} type">${KINDS.map(([k,n])=>`<option value="${k}"${plotSel[i]===k?' selected':''}>${n}</option>`).join('')}</select><button class="pdel vo" data-i="${i}" aria-label="Remove plot ${i+1}" title="Remove this plot"${nPlots<2?' hidden':''}>×</button></span></div><canvas class="pc" id="pc${i}" tabindex="0"></canvas></div>`).join('');
   for(let i=0;i<nPlots;i++){
     $('ps'+i).onchange=e=>{const was=plotSel[i];plotSel[i]=e.target.value;if(was==='tdr'||plotSel[i]==='tdr')buildPlots();render()};
     $('pc'+i).onclick=e=>plotSel[i]==='tdr'?tdrClick(e):plotClick(e,i);
@@ -1066,6 +1069,13 @@ function buildPlots(){
   const ti=plotSel.slice(0,nPlots).indexOf('tdr');
   if(ti>=0&&!document.body.classList.contains('sa'))$('pc'+ti).parentElement.appendChild($('tdrBox'));   // cable type, velocity factor and results under the TDR plot   // the waterfall sits directly under the spectrum, in the same pane
 }
+$('plots').addEventListener('click',e=>{   // × on a plot: remove it; the plots after it move up, and its type goes to the end of the list
+  const b=e.target.closest('.pdel');if(!b||nPlots<2)return;
+  const i=+b.dataset.i,[k]=plotSel.splice(i,1);plotSel.push(k);
+  nPlots--;nPlotsUser=true;$('nPlots').value=nPlots;
+  if(draw){draw=null;drawMsg()}
+  buildPlots();render();
+});
 $('nPlots').onchange=e=>{nPlotsUser=true;nPlots=+e.target.value;if(draw){draw=null;drawMsg()}buildPlots();render()};
 function drawPlots(){
   for(let i=0;i<nPlots;i++){
