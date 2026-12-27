@@ -259,7 +259,13 @@ body.qon{overflow:hidden}
 .qcard small{display:block;color:var(--mute);font-size:13px;margin-top:3px;line-height:1.35}
 .qbtn{min-height:44px;padding:8px 14px;border-radius:10px}
 .qsm{min-height:38px;padding:4px 12px;font-size:13px}
-.qfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:20px}
+.qfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
+.qsec{font-size:14px;margin:22px 2px 8px;color:var(--mute);font-weight:600}
+.qmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qmodes button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:10px 12px;min-height:64px;font-weight:400}
+.qmodes b{font-size:14px}
+.qmodes small{font-size:12px;color:var(--mute);line-height:1.3}
+@media (max-width:420px){.qmodes{grid-template-columns:1fr}.qmodes button{min-height:52px}}
 .qchk{flex-direction:row;align-items:center;gap:8px;font-size:13px}
 .qtip{font-size:13px;color:var(--mute);margin:16px 2px 0}
 .qbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -494,7 +500,13 @@ body.qon{overflow:hidden}
    <button class="qcard" data-task="dtf"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h14l3-5 3 10 3-5h17"/><rect x="2" y="19" width="6" height="10" rx="1.5"/><path d="M40 16v16" opacity=".6"/></svg><span><b>Cable fault finder</b><small>Cable length and the distance to joints or damage</small></span></button>
    <button class="qcard" data-task="bw"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 40c8 0 9-26 14-26h12c5 0 6 26 14 26"/><path d="M14 20h20" stroke-dasharray="3 3" opacity=".6"/></svg><span><b>Bandwidth</b><small>Filter and amplifier edges, centre, gain or loss</small></span></button>
   </div>
-  <div class="qfoot"><button id="hFull" class="qbtn">Full console</button><label class="qchk"><input type="checkbox" id="hStart" checked> Show this page at start</label></div>
+  <h2 class="qsec">Full console</h2>
+  <div class="qmodes">
+   <button class="qbtn" data-mode="vna"><b>Network analyser</b><small>NanoVNA: S11, S21, Smith, TDR</small></button>
+   <button class="qbtn" data-mode="sa"><b>Spectrum analyser</b><small>tinySA: spectrum and waterfall</small></button>
+   <button class="qbtn" data-mode="sg"><b>Signal generator</b><small>tinySA: output, modulation, sweep</small></button>
+  </div>
+  <div class="qfoot"><label class="qchk"><input type="checkbox" id="hStart" checked> Show this page at start</label></div>
   <p class="qtip">Everything is also in the full console, with masks, stored traces, markers, export and manual calibration.</p>
  </div>
 </section>
@@ -1685,6 +1697,8 @@ function drawWf(){
   x.imageSmoothingEnabled=false;x.drawImage(cb,0,0,256,1,L,T+H+5,W,6);
   x.textAlign='left';x.fillText(lo+' dBm',L,h-3);x.textAlign='right';x.fillText(hi+' dBm',L+W,h-3);
 }
+try{const v=localStorage.getItem('nvnaWfPal');if(v&&[...$('wfPal').options].some(o=>o.value===v))$('wfPal').value=v}catch(e){}   // the palette last chosen (Rainbow until one is)
+$('wfPal').addEventListener('change',()=>{try{localStorage.setItem('nvnaWfPal',$('wfPal').value)}catch(e){}});
 ['wfOn','wfDir','wfSpan','wfPal','wfAuto','wfMin','wfMax'].forEach(id=>{$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
 $('wfClr').onclick=()=>{wfHist=[];render()};
 // ---- operating modes: VNA, spectrum analyser (SA), signal generator (SG).
@@ -2822,7 +2836,7 @@ function qStart(t){
   qOptsUI();qShow('quick');qLoadCal();qStat();qRun();
 }
 document.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>qStart(b.dataset.task));
-$('hFull').onclick=()=>{qShow(null);render()};
+document.querySelectorAll('.qmodes [data-mode]').forEach(b=>b.onclick=()=>{qShow(null);setMode(b.dataset.mode);buildModes&&buildModes();render()});
 $('hStart').onchange=e=>{try{localStorage.setItem('nvnaHome',e.target.checked?'1':'0')}catch(_){}};
 $('hConn').onclick=()=>$('conn').onclick();
 $('menuHome').onclick=()=>qShow('home');
