@@ -1299,22 +1299,36 @@ function buildTouchstone(two){
   return L.join('\n')+'\n';
 }
 function renderPNG(){   // the plot canvases (markers included) arranged as on screen, plus the marker table if it is shown
-  const cr=$('plots').getBoundingClientRect(),dpr=Math.max(window.devicePixelRatio||1,2),pad=10,head=44;
-  const rows=$('mkTab').checked?[...$('mkTable').querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent.trim())):[];
-  const wfv=saMode&&$('wfOn').checked,wr=$('wf').getBoundingClientRect(),wfH=wfv?Math.ceil(wr.height)+16:0;
-  const W=Math.ceil(cr.width)+2*pad,H=Math.ceil(cr.height)+head+wfH+(rows.length?rows.length*18+16:0)+pad,F='"Schibsted Grotesk",sans-serif';
+  const pad=10,head=44,dpr=Math.max(window.devicePixelRatio||1,2),F='"Schibsted Grotesk",sans-serif';
+  const rows=$('mkTab').checked?[...$('mkTable').querySelectorAll('tr')].map(tr=>[...tr.children].filter(c=>getComputedStyle(c).display!=='none').map(c=>c.textContent.trim())):[];   // only the columns shown on screen
+  const tableH=rows.length?rows.length*18+16:0;
+  // Spectrum mode: one plot, with the waterfall straight under it (its controls and the divider are left out)
+  const sa=saMode&&$('pc0'),wfv=sa&&$('wfOn').checked&&!(sw&&sw.zs)&&$('wf').offsetHeight>0;
+  let W,H,bodyH;
+  if(sa){
+    const p=$('pc0').parentElement.getBoundingClientRect(),r=$('pc0').getBoundingClientRect(),wr=$('wf').getBoundingClientRect();
+    bodyH=Math.ceil(r.bottom-p.top)+(wfv?6+Math.ceil(wr.height):0)+10;W=Math.ceil(p.width)+2*pad;H=head+bodyH+tableH+pad;
+  }else{const cr=$('plots').getBoundingClientRect();bodyH=Math.ceil(cr.height);W=Math.ceil(cr.width)+2*pad;H=head+bodyH+tableH+pad}
   const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
   const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle=css('--bg');x.fillRect(0,0,W,H);
-  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('NanoVNA web console · '+dispParams()+' · '+(+(+$('start').value).toFixed(3))+' to '+(+(+$('stop').value).toFixed(3))+' MHz',pad,24);
-  x.fillStyle=css('--mute');x.font='12px '+F;x.fillText(new Date().toLocaleString()+' · '+$('calBadge').textContent,pad,40);
-  for(let i=0;i<nPlots;i++){
-    const cv=$('pc'+i),r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect(),ox=pad-cr.left,oy=head-cr.top;
-    x.fillStyle=css('--panel');x.fillRect(p.left+ox,p.top+oy,p.width,p.height);
-    x.fillStyle=css('--mute');x.font='600 13px '+F;x.fillText($('pt'+i).textContent,p.left+ox+10,p.top+oy+20);
+  x.fillStyle=css('--ink');x.font='700 15px '+F;x.fillText('NanoVNA web console · '+dispParams()+' · '+(sw&&sw.zs?'zero span at '+fmtF(sw.zs.fc):(+(+$('start').value).toFixed(3))+' to '+(+(+$('stop').value).toFixed(3))+' MHz'),pad,24);
+  x.fillStyle=css('--mute');x.font='12px '+F;x.fillText(new Date().toLocaleString()+(saMode?'':' · '+$('calBadge').textContent),pad,40);
+  if(sa){
+    const cv=$('pc0'),p=cv.parentElement.getBoundingClientRect(),r=cv.getBoundingClientRect(),ox=pad-p.left,oy=head-p.top;
+    x.fillStyle=css('--panel');x.fillRect(pad,head,p.width,bodyH);
+    x.fillStyle=css('--mute');x.font='600 13px '+F;x.fillText($('pt0').textContent,pad+10,head+20);
     x.drawImage(cv,r.left+ox,r.top+oy,r.width,r.height);
+    if(wfv){const wr=$('wf').getBoundingClientRect();x.drawImage($('wf'),wr.left+ox,r.bottom+oy+6,wr.width,wr.height)}
+  }else{
+    const cr=$('plots').getBoundingClientRect();
+    for(let i=0;i<nPlots;i++){
+      const cv=$('pc'+i),r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect(),ox=pad-cr.left,oy=head-cr.top;
+      x.fillStyle=css('--panel');x.fillRect(p.left+ox,p.top+oy,p.width,p.height);
+      x.fillStyle=css('--mute');x.font='600 13px '+F;x.fillText($('pt'+i).textContent,p.left+ox+10,p.top+oy+20);
+      x.drawImage(cv,r.left+ox,r.top+oy,r.width,r.height);
+    }
   }
-  if(wfv){x.fillStyle=css('--panel');x.fillRect(pad,head+Math.ceil(cr.height)+8,Math.ceil(cr.width),wr.height+8);x.drawImage($('wf'),pad,head+Math.ceil(cr.height)+12,Math.ceil(cr.width),wr.height)}
-  if(rows.length){const y0=head+Math.ceil(cr.height)+18+wfH;x.font='12px '+F;rows.forEach((r,j)=>{x.fillStyle=css(j?'--ink':'--mute');r.forEach((t,k)=>x.fillText(t,pad+k*96,y0+j*18))})}
+  if(rows.length){const y0=head+bodyH+18;x.font='12px '+F;rows.forEach((r,j)=>{x.fillStyle=css(j?'--ink':'--mute');r.forEach((t,k)=>x.fillText(t,pad+k*96,y0+j*18))})}
   return new Promise(res=>c.toBlob(res,'image/png'));
 }
 let expPending=null;
