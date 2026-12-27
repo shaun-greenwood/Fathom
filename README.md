@@ -38,6 +38,7 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - CH0 feeds a fixed source antenna and CH1 receives from the antenna under test. Each capture (Space) stores a whole S21 sweep, so patterns can be viewed at any frequency afterwards.
   - Azimuth and elevation cuts in polar and rectangular plots, with beamwidth, front-to-back and sidelobes.
   - Capturing a cut with the source horizontal and again vertical gives the RHCP and LHCP patterns, the axial ratio and the sense. An optional range check (a dipole, H→H and V→V) corrects for the range treating H and V differently.
+  - If the antenna's centre can't sit on the rotation axis, enter the offset (cm) and its direction at 0° for each cut: Fathom corrects each reading for the true distance and direction to the source.
   - Undo, drift check, autosave, session files, and CSV and PNG export. A simulated QFH stands in when no NanoVNA is connected.
 - **tinySA spectrum analyser:** settings are grouped like a bench analyser.
   - Frequency: start/stop, centre/span or zero span, plus Low/High input stitching.

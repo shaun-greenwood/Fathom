@@ -489,6 +489,9 @@ body.qon{overflow:hidden}
      <label>From (°)<input id="arStart" type="number" step="any"></label>
      <label>To (°)<input id="arStop" type="number" step="any"></label>
      <label>Step (°)<select id="arStep"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option></select></label>
+     <label>Centre offset (cm)<input id="arOffR" type="number" min="0" step="any" placeholder="0" title="How far the antenna's centre is from the turntable's rotation axis"></label>
+     <label>Offset direction at 0°<select id="arOffD"><option value="to">Towards the source</option><option value="away">Away from the source</option><option value="right">To the right (facing the source)</option><option value="left">To the left (facing the source)</option></select></label>
+     <p class="status sanote" id="arOffTxt"></p>
      <button id="arCutNew">New cut</button><button id="arCutDel">Delete this cut</button>
      <p class="status sanote" id="arCutHint"></p>
     </fieldset>
@@ -503,7 +506,7 @@ body.qon{overflow:hidden}
     </fieldset>
     <fieldset id="g_arSes" hidden><legend>Session</legend>
      <label>Antenna<input id="arName" type="text"></label>
-     <label>Separation (m)<input id="arSep" type="number" min="0.1" step="any"></label>
+     <label>Separation (m)<input id="arSep" type="number" min="0.1" step="any" title="From the source antenna to the turntable’s rotation axis"></label>
      <p class="status sanote" id="arSepTxt"></p>
      <button id="arPng">Export PNG</button><button id="arCsv">Export CSV</button><button id="arSaveF">Save session file</button><button id="arLoadF">Open session file</button><input type="file" id="arFile" accept=".json,application/json" hidden>
      <button id="arNewS">New session</button>
@@ -3244,6 +3247,19 @@ async function arCapture(kind){   // kind: undefined (the cut), 'check', 'refH' 
   arUI();render();
 }
 
+// -- mounting offset: the antenna's centre sits r from the rotation axis, in direction beta (clockwise from the antenna's
+// 0° direction). At turntable angle a the centre is at r·(sin(beta−a), cos(beta−a)) with the source at (0, R), so the true
+// distance is d and the true direction to the source, in the antenna's own angles, is psi.
+const AR_OFFDIR={to:0,right:90,away:180,left:270};
+function arGeom(c,a){
+  const o=c.off||{},r=(+o.r||0)/100,R=+arS.sep||3;if(!(r>0))return {d:R,psi:a,R};
+  const b=(AR_OFFDIR[o.dir]||0)*Math.PI/180,t=a*Math.PI/180,dx=-r*Math.sin(b-t),dy=R-r*Math.cos(b-t);
+  return {d:Math.hypot(dx,dy),psi:a+Math.atan2(dx,dy)*180/Math.PI,R};
+}
+function arCorr(c,fi){   // reading at turntable angle a → value as if measured at distance R, and the true angle
+  const F=arS.f||(sw&&sw.f)||[],k=2*Math.PI*(F[fi]||arS.setup.c*1e6)/C0;
+  return a=>{const g=arGeom(c,a),m=g.d/g.R,ph=k*(g.d-g.R);return {m:[m*Math.cos(ph),m*Math.sin(ph)],a:+g.psi.toFixed(2)}};
+}
 // -- analysis at one frequency
 function arCP(H,V,fi){   // circular components, with the range's H/V difference taken out when the range check was done
   let h=H,v=V;const r=arS.ref;
@@ -3254,9 +3270,9 @@ function arCP(H,V,fi){   // circular components, with the range's H/V difference
   return {R:20*Math.log10(Math.max(r2,1e-12)),L:20*Math.log10(Math.max(l2,1e-12)),ar:20*Math.log10((rm+lm)/Math.max(1e-12,Math.abs(rm-lm))),sense:r2>=l2?'RHCP':'LHCP'};
 }
 function arTraces(c,fi,show){   // the series to plot, in dB before normalising
-  const A=arAngles(c),H=[],V=[],T=[],R=[],L=[],AR=[];
-  A.forEach(a=>{
-    const h=c.pass.H[a]&&arX(c.pass.H[a],fi),v=c.pass.V[a]&&arX(c.pass.V[a],fi);
+  const A=arAngles(c),H=[],V=[],T=[],R=[],L=[],AR=[],cor=arCorr(c,fi);
+  A.forEach(a0=>{
+    const k=cor(a0),a=k.a,h0=c.pass.H[a0]&&arX(c.pass.H[a0],fi),v0=c.pass.V[a0]&&arX(c.pass.V[a0],fi),h=h0&&C.mul(h0,k.m),v=v0&&C.mul(v0,k.m);   // corrected for the mounting offset
     if(h)H.push({a,d:dBc(h)});if(v)V.push({a,d:dBc(v)});
     if(h&&v){T.push({a,d:10*Math.log10(Math.hypot(...h)**2+Math.hypot(...v)**2)});const p=arCP(h,v,fi);R.push({a,d:p.R});L.push({a,d:p.L});AR.push({a,d:p.ar,s:p.sense})}
   });
@@ -3277,7 +3293,7 @@ function arMetrics(p,full){   // peak, half-power beamwidth, front-to-back and h
       if(q.n<pk-3){const u=(pr.n-(pk-3))/((pr.n-q.n)||1);let a0=pr.a,a1=q.a;if(dir>0&&a1<a0)a1+=360;if(dir<0&&a1>a0)a1-=360;return a0+(a1-a0)*u}}
     return null};
   const lo=edge(-1),hi=edge(1),bw=lo!=null&&hi!=null?Math.abs(hi-lo):null;
-  const back=p.find(q=>((q.a-(p[k].a+180))%360+360)%360<1e-6);
+  const bd=q=>{const d=((q.a-(p[k].a+180))%360+360)%360;return Math.min(d,360-d)},bq=p.reduce((b,q)=>bd(q)<bd(b)?q:b,p[0]),back=bd(bq)<=Math.max(2,(p.length>1?Math.abs(p[1].a-p[0].a):10)/2)?bq:null;
   // sidelobe: walk out of the main lobe to the first minimum each side, then the highest local maximum beyond
   const out=dir=>{let i=k;for(let s=1;s<n;s++){const j=k+dir*s;if(!full&&(j<0||j>=n))return i;if(at(j).n>at(j-dir).n)return j-dir;i=j}return i};
   const a=((out(-1)%n)+n)%n,b=((out(1)%n)+n)%n;let sl=null;
@@ -3339,7 +3355,8 @@ function arRender(){
   const cd=(l,v,cl,wd)=>`<div${wd?' class="wide"':''}><span>${l}</span><strong${cl?` class="${cl}"`:''}>${v}</strong></div>`;
   let h='';
   if(m){
-    h+=cd('Peak ('+main.n+')',m.peak.a+'°')+cd('Beamwidth (−3 dB)',m.bw!=null?m.bw.toFixed(0)+'°':'wider than the cut')+cd('Front-to-back',m.fb!=null?m.fb.toFixed(1)+' dB':'–')+cd('Highest sidelobe',m.sl?m.sl.n.toFixed(1)+' dB at '+m.sl.a+'°':'none');
+    const fa=v=>+(+v).toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°';
+    h+=cd('Peak ('+main.n+')',fa(m.peak.a))+cd('Beamwidth (−3 dB)',m.bw!=null?m.bw.toFixed(0)+'°':'wider than the cut')+cd('Front-to-back',m.fb!=null?m.fb.toFixed(1)+' dB':'–')+cd('Highest sidelobe',m.sl?m.sl.n.toFixed(1)+' dB at '+fa(m.sl.a):'none');
   }else h+=cd('Results','Capture at least three angles to see the pattern figures.','',1);
   if(hasAR){
     const pk=m?m.peak.a:0,q=T.AR.reduce((b,q)=>Math.abs(q.a-pk)<Math.abs(b.a-pk)?q:b,T.AR[0]),good=T.AR.filter(q=>q.d<3);
@@ -3347,10 +3364,12 @@ function arRender(){
     if(q.d<3){const n=T.AR.length,i0=T.AR.indexOf(q),fullc=arFull(c)&&n===arAngles(c).length;let l=i0,r=i0;
       for(let s=1;s<n;s++){const j=fullc?(i0-s+n)%n:i0-s;if(j<0||T.AR[j].d>=3)break;l=j}
       for(let s=1;s<n;s++){const j=fullc?(i0+s)%n:i0+s;if(j>=n||T.AR[j].d>=3)break;r=j}
-      const w=((T.AR[r].a-T.AR[l].a)+360)%360||(l===r?0:360);run=T.AR[l].a+'° to '+T.AR[r].a+'° ('+w+'° wide)'}
-    h+=cd('Axial ratio at '+q.a+'°',q.d.toFixed(1)+' dB',q.d<3?'ok':'bad')+cd('Sense',q.s)+cd('Axial ratio under 3 dB around the peak',run,q.d<3?'':'bad',1);
+      const w=((T.AR[r].a-T.AR[l].a)+360)%360||(l===r?0:360),fa3=v=>+(((v%360)+360)%360).toFixed(0)+'°';run=fa3(T.AR[l].a)+' to '+fa3(T.AR[r].a)+' ('+w.toFixed(0)+'° wide)'}
+    const fa2=v=>+(+v).toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°';
+    h+=cd('Axial ratio at '+fa2(q.a),q.d.toFixed(1)+' dB',q.d<3?'ok':'bad')+cd('Sense',q.s)+cd('Axial ratio under 3 dB around the peak',run,q.d<3?'':'bad',1);
   }
-  const lam=arLam(),sl=arS.sep/lam;
+  const lam=arLam(),sl=arS.sep/lam,of=c.off&&+c.off.r>0?c.off:null;
+  if(of)h+=cd('Offset correction',of.r+' cm '+{to:'towards the source',away:'away from the source',right:'to the right',left:'to the left'}[of.dir||'to']+' at 0°','',1);
   h+=cd('Separation',arS.sep+' m = '+sl.toFixed(1)+' λ',sl<2?'bad':'',0)+cd('Strongest reading',T.max>-299?T.max.toFixed(1)+' dB (S21)':'–');
   $('arRes').innerHTML=h;
   // live level at the chosen frequency
@@ -3367,7 +3386,8 @@ function arUI(){
   const lock=!!arS.f;['arC','arSp','arN'].forEach(id=>$(id).disabled=lock);
   $('arSetNote').textContent=lock?'Frequency settings are fixed for this session, because the captures share them. Start a new session (under Session) to change them.':'These apply to every capture in the session. Narrow spans with few points capture fastest.';
   $('arCutSel').innerHTML=arS.cuts.map((k,i)=>`<option value="${i}"${i===arS.cur?' selected':''}>${k.name.replace(/</g,'&lt;')} · ${arCount(k)} captures</option>`).join('');
-  put('arCutName',c.name);put('arPlane',c.plane);put('arStart',c.start);put('arStop',c.stop);put('arStep',c.step);
+  put('arCutName',c.name);put('arOffR',c.off&&+c.off.r>0?c.off.r:'');put('arOffD',(c.off&&c.off.dir)||'to');
+  {const r=c.off&&+c.off.r>0?c.off.r/100:0,R=+arS.sep||3;$('arOffTxt').textContent=r?'At '+R+' m this offset would cause up to ±'+(10*Math.log10((R+r)/(R-r))).toFixed(2)+' dB and '+(Math.asin(Math.min(1,r/R))*180/Math.PI).toFixed(1)+'° of error; Fathom corrects for it (moving each point to its true angle and level).':'If the antenna’s centre is not on the rotation axis, enter how far off it is and which way it points at 0°: Fathom then corrects each reading for the true distance and direction.'}put('arPlane',c.plane);put('arStart',c.start);put('arStop',c.stop);put('arStep',c.step);
   $('arCutHint').textContent=c.plane==='el'?'Elevation: lay the antenna on its side on the turntable with its top (for a QFH, its axis) pointing at the source at 0°. Turning it then sweeps from zenith (0°) through the horizon (90°) to nadir (180°).':c.plane==='az'?'Azimuth: stand the antenna as it is used and turn it about its vertical axis. 0° is its front (or a mark you choose) facing the source.':'Any other cut: note how the antenna was mounted in the cut’s name.';
   S.querySelectorAll('[data-arpol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.arpol===arPol));$('arSwap').checked=!!arS.swap;
   const r=arS.ref;$('arRefTxt').textContent=r.H&&r.V?'Range check done: circular results are corrected.':r.H||r.V?'One of the two range references is captured.':'No range check: circular results assume the range treats H and V alike.';
@@ -3394,6 +3414,7 @@ $('arAvg').onchange=()=>{arS.setup.avg=+$('arAvg').value;arSave();arUI()};
 $('arFloor').onchange=()=>{arS.setup.floor=+$('arFloor').value;arSave();render()};
 $('arLiveChk').onchange=()=>{arS.setup.live=$('arLiveChk').checked;arSave();setAuto(arS.setup.live);arUI()};
 $('arCutSel').onchange=()=>{arS.cur=+$('arCutSel').value;const A=arAngles(arCut());arAng=A.find(a=>!arCut().pass[arPol][a])??A[0];arUndo=[];arSave();render()};
+$('arOffR').onchange=$('arOffD').onchange=()=>{const c=arCut();c.off={r:Math.max(0,+$('arOffR').value||0),dir:$('arOffD').value};arSave();render()};
 $('arCutName').onchange=()=>{arCut().name=$('arCutName').value.trim()||arCut().name;arSave();render()};
 $('arPlane').onchange=()=>{arCut().plane=$('arPlane').value;arSave();render()};
 ['arStart','arStop','arStep'].forEach(id=>$(id).onchange=()=>{
@@ -3457,13 +3478,13 @@ $('arPng').onclick=async()=>{
 
 // -- demo: a QFH-like antenna (RHCP, strongest along its axis, more linear towards the horizon) at 137.9 MHz, 3 m away
 function demoRange(f0,f1,n){
-  const out={f:[],g:[],s21:[],t:[]},c=arCut(),a=arAng*Math.PI/180;
+  const out={f:[],g:[],s21:[],t:[]},c=arCut(),G=arGeom(c,arAng),a=G.psi*Math.PI/180;   // what the antenna sees: its true direction to the source
   let R,L,Lph=.7;
   if(c.plane==='el'){R=Math.max(.03,.56+.44*Math.cos(a));L=.05+.2*Math.abs(Math.sin(a))**1.5+.06*(1-Math.cos(a))/2}
   else{R=.42*(1+.12*Math.cos(2*a+.4));L=.2*(1+.35*Math.cos(2*a+1.1));Lph=.7+.5*Math.sin(a)}
   const s=Math.SQRT1_2,Lc=[L*Math.cos(Lph),L*Math.sin(Lph)],H=[(R+Lc[0])*s,Lc[1]*s],V=[Lc[1]*s,(R-Lc[0])*s];
   for(let i=0;i<n;i++){
-    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**(-36/20)*q,ph=-2*Math.PI*f*3/C0;
+    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**(-36/20)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
     const rg=arPol==='H'||arDemoRef==='H'?[.92,0]:[Math.cos(.17),Math.sin(.17)];   // the demo range treats H and V slightly differently (−0.7 dB, 10°)
     let z=arDemoRef?[.8,0]:(arPol==='H'?H:V);   // range check: a dipole on the turntable
     z=[z[0]*rg[0]-z[1]*rg[1],z[0]*rg[1]+z[1]*rg[0]];
