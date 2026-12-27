@@ -67,7 +67,7 @@ button[aria-pressed="true"]{background:var(--t1);color:var(--on1,#fff);border-co
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .phead h2{margin:0}
 .pc{height:300px;cursor:crosshair}
-.pc.smith{height:auto;aspect-ratio:1/1;max-height:420px;margin:0 auto;cursor:default}
+.pc.smith{cursor:default}   /* same size as the other plots; the chart is drawn as a centred circle */
 .mt{border-collapse:collapse;width:100%;font-size:13px}
 .mt th,.mt td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .mt th:first-child,.mt td:first-child{text-align:left}
@@ -110,7 +110,7 @@ body.sa section.read,body.sa #analysis,body.sa .phead select,body.sg section.rea
 :root[data-theme="crt"] .tabs button{text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#2a322e}
 :root[data-theme="crt"] .tabs button[aria-selected="true"]{color:#c23b22;border-bottom-color:#c23b22}
 :root[data-theme="crt"] :is(.pc,#wf){width:calc(100% - 28px);margin:14px;border-radius:26px/20px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#0b2a14 0%,#04140a 70%,#020a04 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 6px rgba(120,255,150,.3),0 0 0 6px #202422,0 0 0 9px #8a9087,0 0 0 11px #2c302e,0 6px 12px rgba(0,0,0,.5)}
-:root[data-theme="crt"] .pc.smith{margin:14px auto}
+:root[data-theme="crt"] .pc.smith{margin:14px}
 :root[data-theme="terminal"] body{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace}
 /* ---- cyberpunk: neon wireframe, chamfered plates, angular buttons */
 :root[data-theme="cyberpunk"]{accent-color:var(--t1)}
@@ -245,7 +245,6 @@ body.desk #side>.read{order:0;grid-template-columns:repeat(auto-fit,minmax(118px
 body.desk #side .grid{grid-template-columns:1fr}
 body.desk #plots{grid-template-columns:repeat(var(--pcols,1),minmax(0,1fr));align-items:start}   /* unstretched, so each panel's own chrome can be measured */
 body.desk .pc{min-height:200px}
-body.desk .pc.smith{max-height:none;width:auto;max-width:100%}
 /* ---- quick tasks: phone-first start page and guided measurement screens */
 .qov{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top,0px)}
 .qov[hidden]{display:none}
@@ -2456,7 +2455,7 @@ function sizeDesk(){   // desktop: share the window's height between the plots, 
     const wfc=i===0&&wfOn?$('wf').offsetHeight:0,extra=c.closest('.panel').offsetHeight-c.offsetHeight-wfc;   // panel title, padding and (spectrum mode) the waterfall's controls
     if(i===0&&wfOn){wfSplitSet(c,Math.max(260,Math.floor(per-extra)));continue}
     let h=Math.max(200,Math.floor(per-extra));
-    if(plotSel[i]==='smith'&&!saMode){h=Math.min(h,c.parentElement.clientWidth-24);c.style.width=h+'px'}else c.style.width='';   // a square chart, as large as fits
+    c.style.width='';
     c.style.height=h+'px';
   }
   deskWant=avail;
