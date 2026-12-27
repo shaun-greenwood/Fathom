@@ -364,7 +364,8 @@ body.qon{overflow:hidden}
   <label class="fcs">Span (MHz)<input id="vSpan" type="number" step="any" min="0"></label>
   <button id="vFull">Full span</button>
   <div id="vTdr" class="vtdr" hidden>
-   <label>TDR range (m)<input id="vTdrR" type="number" min="0.1" step="any" title="Sets the Stop frequency so the TDR plot reaches this distance with the current points and velocity factor"></label>
+   <label>From (m)<input id="vTdrA" type="number" min="0" step="any" placeholder="0"></label>
+   <label>To (m)<input id="vTdrB" type="number" min="0.1" step="any" title="The sweep is set to reach a little beyond this distance"></label>
    <p class="status sanote" id="vTdrTxt"></p>
   </div>
   <p class="status sanote" id="vRange"></p>
@@ -1014,21 +1015,23 @@ function drawTdr(cv){
   const tm=tdrMan!==null?tdrMan:tEst,dm=tm!==null?tm*C0*vf/2:null,dE=tEst!==null?tEst*C0*vf/2:null;
   const user=+$('tdrMax').value;
   const xmax=Math.min(dAll,user>0?user:dE!==null?Math.max(dE*1.2,res*3):niceUp(res*40));   // show the whole cable plus ~20% beyond its end
-  const L=44,R=10,T=8,B=24,lo=-80,hi=0,px=d=>L+(w-L-R)*d/xmax,py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
-  tdrGeom=cv._tdr={L,R,w,xmax};
+  const xmin=tdrFromM>0&&tdrFromM<xmax*.95?tdrFromM:0;   // From (m) in the VNA panel
+  const L=44,R=10,T=8,B=24,lo=-80,hi=0,px=d=>L+(w-L-R)*(d-xmin)/(xmax-xmin),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+  tdrGeom=cv._tdr={L,R,w,xmax,xmin};
   x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.lineWidth=1;x.textAlign='right';
   for(let v=hi;v>=lo;v-=10){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v,L-6,y+4)}
-  x.textAlign='center';const st=niceUp(xmax/5);
-  for(let d=0;d<=xmax*1.0001;d+=st){x.beginPath();x.moveTo(px(d),T);x.lineTo(px(d),h-B);x.stroke();x.fillText(+d.toPrecision(3)+' m',px(d),h-6)}
+  x.textAlign='center';const st=niceUp((xmax-xmin)/5);
+  for(let d=Math.ceil(xmin/st)*st;d<=xmax*1.0001;d+=st){x.beginPath();x.moveTo(px(d),T);x.lineTo(px(d),h-B);x.stroke();x.fillText(+d.toPrecision(3)+' m',px(d),h-6)}
   x.strokeStyle=css('--t1');x.lineWidth=2;x.beginPath();
-  for(let m=0;m<r.nb&&m*dd<=xmax;m++){const X=px(m*dd),Y=py(r.dB[m]);m?x.lineTo(X,Y):x.moveTo(X,Y)}
+  let first=true;for(let m=0;m<r.nb&&m*dd<=xmax;m++){if(m*dd<xmin)continue;const X=px(m*dd),Y=py(r.dB[m]);first?x.moveTo(X,Y):x.lineTo(X,Y);first=false}
   x.stroke();
   const card=(l,v)=>`<div><span>${l}</span><strong>${v}</strong></div>`;
   let html=card('Velocity factor',vf.toFixed(3))+card('Resolution','≈ '+(res*100).toFixed(1)+' cm')+card('Max range',(dAll).toFixed(1)+' m');
   if(tm!==null){
     const mi=Math.min(r.nb-1,Math.round(tm/r.dt)),len=dm,X=px(dm);
+    if(dm>=xmin&&dm<=xmax){   // the marker only when it lies in the plotted window
     x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.restore();
-    x.fillStyle=css('--mk');x.beginPath();x.arc(X,py(r.dB[mi]),4,0,7);x.fill();x._occ.push({x:X-6,y:py(r.dB[mi])-6,w:12,h:12});placeText(x,len.toFixed(3)+' m',X,py(r.dB[mi]),{l:L,t:T,r:w-R,b:h-B});
+    x.fillStyle=css('--mk');x.beginPath();x.arc(X,py(r.dB[mi]),4,0,7);x.fill();x._occ.push({x:X-6,y:py(r.dB[mi])-6,w:12,h:12});placeText(x,len.toFixed(3)+' m',X,py(r.dB[mi]),{l:L,t:T,r:w-R,b:h-B});}
     html=card('Round-trip delay',(tm*1e9).toFixed(2)+' ns')+card('One-way delay',(tm/2*1e9).toFixed(3)+' ns')+card('Physical length',len.toFixed(3)+' m / '+(len/.3048).toFixed(2)+' ft')+card('Reflection at marker',r.dB[mi].toFixed(1)+' dB')+html;
   }else html=card('Result','no clear reflection; click the plot to place a marker')+html;
   if(est){const Le=est.t*C0*vf/2;html=card('Estimated cable length',Le.toFixed(3)+' m / '+(Le/.3048).toFixed(2)+' ft')+card('Confidence',est.conf+' ('+est.hits+'/'+est.n+' spans)')+html}
@@ -1036,7 +1039,7 @@ function drawTdr(cv){
 }
 function tdrClick(e){
   const g=e.currentTarget._tdr||tdrGeom;if(!g)return;const rc=e.currentTarget.getBoundingClientRect();
-  const d=(e.clientX-rc.left-g.L)/(g.w-g.L-g.R)*g.xmax;
+  const d=(g.xmin||0)+(e.clientX-rc.left-g.L)/(g.w-g.L-g.R)*(g.xmax-(g.xmin||0));
   tdrMan=Math.max(0,2*d/(C0*(+$('vf').value||.66)));render();
 }
 
@@ -1856,7 +1859,7 @@ function vnaUI(){
   const tr=$('trace').value;S.querySelectorAll('[data-tr]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tr===tr));
   const st=timer?'cont':vSt==='cont'?'single':vSt;S.querySelectorAll('[data-vst]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.vst===st));
   const T=vTdrInfo();$('vTdr').hidden=!T;
-  if(T){put('vTdrR',T.range);$('vTdrTxt').textContent=vTdrNote+'As distance on the TDR plot: 0 to '+T.range.toFixed(1)+' m, resolution about '+(T.res>=1?T.res.toFixed(2)+' m':(T.res*100).toFixed(1)+' cm')+' (velocity factor '+T.vf+', '+T.N+' points). Raising Stop improves resolution; more points reach further.'}
+  if(T){$('vTdrTxt').textContent=vTdrNote+'As distance on the TDR plot: 0 to '+T.range.toFixed(1)+' m, resolution about '+(T.res>=1?T.res.toFixed(2)+' m':(T.res*100).toFixed(1)+' cm')+' (velocity factor '+T.vf+', '+T.N+' points). Enter From and To distances to set the sweep for that stretch.'}
   $('vRange').textContent=$('range').textContent.replace('Range: ','Instrument range: ');
   $('vMeasTxt').textContent=tr==='s11'?'Reflection at CH0: return loss, VSWR, impedance, Smith chart and TDR.':'Transmission from CH0 to CH1 through the device: gain or loss, filter shape. A Through calibration makes the levels true.';
   const S2=+$('segs').value,w=$('vSegWarn');w.hidden=S2<2;
@@ -1876,13 +1879,34 @@ function vCS(c,sp){const lo=lim.lo/1e6,hi=lim.hi/1e6;c=Math.min(hi,Math.max(lo,c
 $('vStart').onchange=$('vStop').onchange=()=>{vTdrNote='';vSetRange(+$('vStart').value,+$('vStop').value)};
 $('vCen').onchange=()=>{const c=+$('vCen').value;if(isFinite(c))vCS(c,+$('vSpan').value||rngC.e-rngC.s)};
 $('vSpan').onchange=()=>{const sp=+$('vSpan').value;if(sp>0)vCS(+$('vCen').value||(rngC.s+rngC.e)/2,sp)};
-$('vFull').onclick=()=>{vTdrNote='';fullRange();vGo()};
-$('vTdrR').onchange=()=>{   // a TDR range sets the frequency step, so the Stop frequency follows from Start and the points
-  const R=+$('vTdrR').value,T=vTdrInfo();if(!(R>0)||!T)return;
-  const span=(T.N-1)*C0*T.vf/(4*R)/1e6,b=Math.min(lim.hi/1e6,rngC.s+span);
-  vTdrNote=rngC.s+span>lim.hi/1e6+1e-9?'The shortest range with '+T.N+' points from '+rngC.s+' MHz is about '+(T.N>1?(C0*T.vf/(4*(lim.hi-rngC.s*1e6)/(T.N-1))).toFixed(1):'?')+' m; fewer points (or a lower Start) give a shorter range. ':'';
-  vSetRange(rngC.s,b);
-};
+$('vFull').onclick=()=>{vTdrNote='';tdrFromM=0;fullRange();vGo()};
+// TDR window in metres → sweep settings. The widest span gives the finest resolution; the reach (c·VF/(4·Δf)) needs
+// enough points for that span; points cost sweep time. So: start at the bottom of the range, use the fewest points
+// (one segment before several) whose widest reachable span gives ~100 resolution cells across the window, then use
+// that whole span (finer resolution at no extra time). If even the most points can't, the span narrows instead.
+var tdrFromM=0;
+function vTdrPlan(A,B){
+  const vf=+$('vf').value||.66,R=B*1.12+.5,win=Math.max(B-A,.5),full=lim.hi-lim.lo;
+  const spanT=Math.min(full,1.44*C0*vf/(2*Math.max(win/100,.01)));   // the span for the target resolution
+  const maxPts=live?(live.mode==='v2'?201:101):401;   // per segment: text-shell firmware is safe at 101
+  const cfg=[];[1,2,4,8,16].forEach(S=>[51,101,201,401].filter(n=>n<=maxPts).forEach(n=>cfg.push({n,S,N:n*S})));
+  cfg.sort((u,v)=>u.N-v.N||u.S-v.S);
+  const spanFor=N=>(N-1)*C0*vf/(4*R);   // the widest span N points can cover and still reach R
+  let c=cfg.find(c=>spanFor(c.N)>=spanT),short=false;
+  if(!c){c=cfg[cfg.length-1];short=true}
+  const span=Math.min(full,spanFor(c.N));
+  return {start:lim.lo,stop:lim.lo+span,n:c.n,S:c.S,N:c.N,reach:C0*vf/(4*span/(c.N-1)),res:1.44*C0*vf/(2*span),short};
+}
+function vTdrApply(){
+  const A=Math.max(0,+$('vTdrA').value||0),B=+$('vTdrB').value;if(!(B>A)){vTdrNote='To must be further than From. ';vnaUI();return}
+  const P=vTdrPlan(A,B);
+  tdrFromM=A;$('tdrMax').value=+B.toFixed(3);
+  $('pts').value=P.n;$('segs').value=P.S;updTot();vAvgBuf=[];
+  vTdrNote='Set for '+A+' to '+B+' m: '+fmtF(Math.round(P.start))+' to '+fmtF(Math.round(P.stop/1e3)*1e3)+', '+P.N+' points'+(P.S>1?' ('+P.n+' × '+P.S+' segments)':'')+
+    ', resolution about '+(P.res>=1?P.res.toFixed(2)+' m':(P.res*100).toFixed(1)+' cm')+(P.short?'. That is the most points available, so the resolution is coarser than ideal for this window':'')+'. ';
+  vSetRange(P.start/1e6,P.stop/1e6);
+}
+$('vTdrA').onchange=$('vTdrB').onchange=vTdrApply;
 $('vnabar').querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{vOpen=vOpen===x.dataset.g?null:x.dataset.g;vnaUI();sizeDesk();render()});
 $('vnabar').querySelectorAll('[data-vfm]').forEach(x=>x.onclick=()=>{vFm=x.dataset.vfm;vnaUI()});
 $('vnabar').querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>{$('trace').value=x.dataset.tr;$('trace').onchange&&$('trace').onchange();render()});

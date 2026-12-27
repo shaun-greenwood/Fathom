@@ -26,7 +26,7 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
 ## Full console
 
 - **NanoVNA:** settings are grouped in the same style as the spectrum analyser.
-  - Frequency: start/stop or centre/span. With a TDR plot showing, it also gives the distance the sweep reaches and its resolution, and you can set a TDR range in metres.
+  - Frequency: start/stop or centre/span. With a TDR plot showing, it also gives the distance the sweep reaches and its resolution. Enter From and To distances (in metres) and the app picks the start, stop, points and segments for a good balance of resolution and sweep time, and plots just that stretch.
   - Measurement: S11 or S21.
   - Sweep: points, up to 16 stitched segments (with a note on the extra sweep time), and averaging over 2–16 sweeps.
   - Calibration: opens the calibration window.
