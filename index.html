@@ -3268,6 +3268,8 @@ function arApplySetup(){const u=arS.setup;$('pts').value=u.n;$('segs').value=1;$
 // -- capturing
 function arFidx(){const F=arS.f||(sw&&sw.f)||[];if(!F.length)return 0;if(arFi>=0&&arFi<F.length)return arFi;let b=0;F.forEach((f,i)=>{if(Math.abs(f-arS.setup.c*1e6)<Math.abs(F[b]-arS.setup.c*1e6))b=i});return b}
 function arNextAngle(c,a){const A=arAngles(c),i=A.indexOf(a);for(let k=1;k<=A.length;k++){const x=A[(i+k+A.length)%A.length];if(!c.pass[arPol][x])return x}return null}
+function arCmp(o,n){const d=dBc(n)-dBc(o);let ph=(Math.atan2(n[1],n[0])-Math.atan2(o[1],o[0]))*180/Math.PI;ph=((ph+540)%360)-180;return {d,ph,flip:Math.abs(ph)>150&&Math.abs(d)<3}}
+const AR_FLIP=' That is about 180° at much the same level, which usually means an antenna is turned end-for-end compared with before (for example the source carried on round to horizontal the other way). Put it back in its original position: horizontal, and vertical = horizontal turned 90° clockwise, seen from behind the source.';
 async function arCapture(kind){   // kind: undefined (the cut), 'check', 'refH' or 'refV'
   if(arBusy||!arOn)return;
   arBusy=true;const wasLive=!!timer;setAuto(false);arMsg='Measuring…';arUI();
@@ -3275,6 +3277,7 @@ async function arCapture(kind){   // kind: undefined (the cut), 'check', 'refH' 
     while(busy)await wait(30);
     arDemoRef=kind==='refH'||kind==='refV'?kind.slice(3):kind==='scH'||kind==='scV'?kind.slice(2):null;   // the demo answers like a dipole for the range check and the sense check
     arDemoSc=kind==='scH'||kind==='scV'?$('arScTilt').value:null;
+    let back=null;if(kind==='check'){const c=arCut(),f0=arAngles(c).find(a=>c.pass[arPol][a]);if(f0!=null){back=arAng;arAng=f0;arUI();render()}}   // the turntable is back at the first captured angle
     const N=+arS.setup.avg||1,acc=[];
     for(let k=0;k<N;k++){const s0=seq;await runSweep();if(seq===s0)throw new Error('no data from the NanoVNA ('+$('status').textContent.trim()+')');acc.push(sw.t.map(c=>[c[0],c[1]]))}
     arDemoRef=null;
@@ -3283,19 +3286,21 @@ async function arCapture(kind){   // kind: undefined (the cut), 'check', 'refH' 
     if(arS.f&&(arS.f.length!==M||Math.abs(arS.f[0]-f[0])>2||Math.abs(arS.f[M-1]-f[M-1])>2))throw new Error('the sweep no longer matches this session’s frequencies; start a new session to change them');
     if(!arS.f)arS.f=f.map(Math.round);
     if(kind==='scH'||kind==='scV'){const p=kind.slice(2);arS.sc=Object.assign(arS.sc||{},{tilt:$('arScTilt').value});arS.sc[p]=flat;arMsg='Sense check: '+(p==='H'?'horizontal':'vertical')+' source captured.'+(arS.sc.H&&arS.sc.V?' Result under Polarisation.':' Now turn the source '+(p==='H'?'vertical':'horizontal')+' and capture again.')}
-    else if(kind==='refH'||kind==='refV'){const p=kind.slice(3);arS.ref[p]=flat;arMsg='Range check: '+(p==='H'?'horizontal':'vertical')+' reference captured.'+(arS.ref.H&&arS.ref.V?' Circular results are now corrected for the range.':'')}
+    else if(kind==='refH'||kind==='refV'){const p=kind.slice(3),old=arS.ref[p],fk=old&&arCmp(arX(old,arFidx()),arX(flat,arFidx()));arS.ref[p]=flat;arMsg=(fk&&fk.flip?'Warning: this '+(p==='H'?'H→H':'V→V')+' reference is '+Math.abs(fk.ph).toFixed(0)+'° out in phase from the previous one.'+AR_FLIP.replace('the source carried on','an antenna carried on')+' ':'')+'Range check: '+(p==='H'?'horizontal':'vertical')+' reference captured.'+(arS.ref.H&&arS.ref.V?' Circular results are now corrected for the range.':'')}
     else if(kind==='check'){
       const c=arCut(),first=arAngles(c).find(a=>c.pass[arPol][a]);if(first==null)throw new Error('nothing captured in this pass yet to check against');
-      const fi=arFidx(),o=arX(c.pass[arPol][first],fi),n=arX(flat,fi),d=dBc(n)-dBc(o);let ph=(Math.atan2(n[1],n[0])-Math.atan2(o[1],o[0]))*180/Math.PI;ph=((ph+540)%360)-180;
-      arMsg='Drift check (turntable back at '+first+'°): '+(d>=0?'+':'')+d.toFixed(2)+' dB, '+ph.toFixed(1)+'° phase. '+(Math.abs(d)>1||Math.abs(ph)>20?'That is a lot: check that nothing moved, and the cables.':'Good.');
+      const fi=arFidx(),k=arCmp(arX(c.pass[arPol][first],fi),arX(flat,fi)),d=k.d,ph=k.ph;
+      if(back!=null)arAng=back;
+      arMsg='Drift check (turntable back at '+first+'°): '+(d>=0?'+':'')+d.toFixed(2)+' dB, '+ph.toFixed(1)+'° phase. '+(k.flip?'Probably a flipped antenna.'+AR_FLIP+' Then check again before capturing.':Math.abs(d)>1||Math.abs(ph)>20?'That is a lot: check that nothing moved, and the cables.':'Good.');
     }else{
       const c=arCut(),a=arAng;arUndo.push({cut:arS.cur,pol:arPol,a,prev:c.pass[arPol][a]||null});c.pass[arPol][a]=flat;
-      const nx=arNextAngle(c,a),n=arCount(c,arPol),t=arAngles(c).length;
+      const nx=arNextAngle(c,a),n=arCount(c,arPol),t=arAngles(c).length,pv=arUndo[arUndo.length-1].prev,fk=pv&&arCmp(arX(pv,arFidx()),arX(flat,arFidx()));
+      if(fk&&fk.flip){arMsg='Warning: this capture at '+a+'° is '+Math.abs(fk.ph).toFixed(0)+'° out in phase from the one it replaced ('+(fk.d>=0?'+':'')+fk.d.toFixed(1)+' dB).'+AR_FLIP+' Press Undo to restore the earlier capture.';arAng=a;arSave();throw {flip:1}}
       arMsg='Captured '+a+'° ('+n+' of '+t+').'+(nx!=null?' Next: '+nx+'°.':' This pass is complete.'+(arCount(c,arPol==='H'?'V':'H')?'':' Turn the source '+(arPol==='H'?'vertical':'horizontal')+' and capture the cut again for circular results.'));
       if(nx!=null)arAng=nx;
     }
     arSave();
-  }catch(e){arDemoRef=null;arMsg='Capture failed: '+e.message}
+  }catch(e){arDemoRef=null;if(!(e&&e.flip))arMsg='Capture failed: '+e.message}
   arDemoSc=null;
   arBusy=false;
   if(wasLive&&arS.setup.live)setAuto(true);
@@ -3609,7 +3614,7 @@ $('arF').oninput=()=>{arFi=+$('arF').value;render()};
 $('arShow').onchange=render;
 $('arCap').onclick=()=>arCapture();$('arCheck').onclick=()=>arCapture('check');
 $('arSkip').onclick=()=>{const c=arCut(),A=arAngles(c),i=A.indexOf(arAng);arAng=A[(i+1)%A.length];arMsg='';render()};
-$('arUndo').onclick=()=>{const u=arUndo.pop();if(!u)return;const c=arS.cuts[u.cut];if(!c)return;if(u.prev)c.pass[u.pol][u.a]=u.prev;else delete c.pass[u.pol][u.a];arS.cur=u.cut;arPol=u.pol;arAng=u.a;arMsg='Removed the capture at '+u.a+'°.';arSave();render()};
+$('arUndo').onclick=()=>{const u=arUndo.pop();if(!u)return;const c=arS.cuts[u.cut];if(!c)return;if(u.prev)c.pass[u.pol][u.a]=u.prev;else delete c.pass[u.pol][u.a];arS.cur=u.cut;arPol=u.pol;arAng=u.a;arMsg=u.prev?'Restored the earlier capture at '+u.a+'°.':'Removed the capture at '+u.a+'°.';arSave();render()};
 const arStepAng=d=>{const c=arCut(),A=arAngles(c),i=A.indexOf(arAng);arAng=A[((i<0?0:i)+d+A.length)%A.length];render()};
 $('arAngDn').onclick=()=>arStepAng(-1);$('arAngUp').onclick=()=>arStepAng(1);
 $('arAngIn').onchange=()=>{const v=+$('arAngIn').value,A=arAngles(arCut());if(!A.length)return;arAng=A.reduce((b,a)=>Math.abs(a-v)<Math.abs(b-v)?a:b,A[0]);render()};
@@ -3927,6 +3932,7 @@ function demoRange(f0,f1,n){
   for(let i=0;i<n;i++){
     const f=f0+(f1-f0)*i/(n-1),fc=arS.setup.c*1e6,q=1/Math.sqrt(1+((f-fc)/(.03*fc))**2),base=10**((wzDemoG('src',f)+AR_DQFH)/20)*C0/(4*Math.PI*f*G.R)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
     const rg=(arDemoRef||arPol)==='H'?[.92,0]:[Math.cos(.17),Math.sin(.17)];   // the demo range treats H and V slightly differently (−0.7 dB, 10°)
+    if(window.arDemoFlip&&!arDemoRef)rg[0]=-rg[0],rg[1]=-rg[1];   // demo only: a source turned end-for-end
     let z=arDemoRef?[10**((2.15-AR_DQFH)/20)*(arDemoSc?Math.SQRT1_2*(arDemoRef==='V'&&arDemoSc==='r'?-1:1):1),0]:(arPol==='H'?H:V);   // range check (and sense check): a dipole on the turntable
     z=[z[0]*rg[0]-z[1]*rg[1],z[0]*rg[1]+z[1]*rg[0]];
     const e=[Math.cos(ph),Math.sin(ph)],v=[base*(z[0]*e[0]-z[1]*e[1])+(Math.random()-.5)*4e-5,base*(z[0]*e[1]+z[1]*e[0])+(Math.random()-.5)*4e-5];

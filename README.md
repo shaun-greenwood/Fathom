@@ -46,6 +46,7 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - **Absolute gain:** choose a reference from the list. Either it is the source antenna (gain from the Friis equation, needing the range cables calibrated), or it sits on the turntable for the range check (substitution, more accurate). Plots and results then read in dBi or dBic.
   - **Circular polarisation sense:** Fathom's RHCP/LHCP follow the IEEE convention when the source is turned from horizontal to vertical clockwise, seen from behind the source (with the range check, the antenna used for it is what decides, turned the same way). A **sense check** with a linear antenna tilted 45° confirms the setup from the phase alone and says whether Swap should be on, with no antenna of known sense.
   - **Separate range calibration:** the antenna range keeps its own default calibration (for the long test cables), loaded when the range opens, separate from the bench default used in VNA mode.
+  - A recapture, range-check capture or drift check that comes out about 180° from the earlier reading at much the same level is flagged as a probably flipped antenna (turned end-for-end), with Undo to restore the earlier capture.
   - Undo, drift check, autosave, session files, and CSV and PNG export. A simulated circularly polarised antenna stands in when no NanoVNA is connected.
 - **tinySA spectrum analyser:** settings are grouped like a bench analyser.
   - Frequency: start/stop, centre/span or zero span, plus Low/High input stitching.
