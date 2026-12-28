@@ -39,6 +39,12 @@ Each task can keep its own calibration, made with the **Calibrate** button. If i
   - Azimuth and elevation cuts in polar and rectangular plots, with beamwidth, front-to-back and sidelobes.
   - Capturing a cut with the source horizontal and again vertical gives the RHCP and LHCP patterns, the axial ratio and the sense. An optional range check (a dipole, H→H and V→V) corrects for the range treating H and V differently.
   - If the antenna's centre can't sit on the rotation axis, enter the offset (cm) and its direction at 0° for each cut: Fathom corrects each reading for the true distance and direction to the source.
+  - Setup accepts the band as centre and span, or as start and stop.
+  - **Peak = 0°** measures angles from the strongest point of the pattern; the rectangular plots run from −180° to +180° with 0° in the middle.
+  - **Setup wizard:** walks through the site, tripods and height, the source antenna, the turntable, cables and chokes, and calibrating the cables, with a diagram for each, then a checklist; it closes once everything is ticked.
+  - **Calibrate a reference antenna:** a wizard for finding an antenna's gain by substitution against a known antenna (e.g. a dipole at 2.15 dBi), with two identical antennas, or with three antennas. The result is saved as a reference file (where calibration files are saved) and added to the Gain reference list under Setup.
+  - **Absolute gain:** choose a reference from the list. Either it is the source antenna (gain from the Friis equation, needing the range cables calibrated), or it sits on the turntable for the range check (substitution, more accurate). Plots and results then read in dBi or dBic.
+  - **Separate range calibration:** the antenna range keeps its own default calibration (for the long test cables), loaded when the range opens, separate from the bench default used in VNA mode.
   - Undo, drift check, autosave, session files, and CSV and PNG export. A simulated QFH stands in when no NanoVNA is connected.
 - **tinySA spectrum analyser:** settings are grouped like a bench analyser.
   - Frequency: start/stop, centre/span or zero span, plus Low/High input stitching.

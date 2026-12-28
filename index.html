@@ -48,6 +48,26 @@ canvas{width:100%;display:block;border-radius:4px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,94vw);max-height:92vh}
 dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 8px;font-size:18px}
+#wzDlg{width:min(780px,96vw)}
+#wzBody{font-size:14px;line-height:1.45}
+#wzBody ul{margin:6px 0;padding-left:20px}#wzBody li{margin:3px 0}
+#wzBody label{display:inline-flex;flex-direction:column;gap:3px;margin:4px 12px 4px 0;font-size:13px}
+#wzBody input[type=number],#wzBody select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:120px}
+#wzBody .wzopt{display:flex;flex-direction:row;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;width:100%;box-sizing:border-box}
+#wzBody .wzopt small{display:block;color:var(--mute);margin-top:2px}
+#wzBody .wzchk{display:flex;flex-direction:row;gap:8px;align-items:flex-start;margin:6px 0}
+#wzBody .wzcap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#wzBody .key{color:var(--t2);font-weight:600}
+#wzStep{color:var(--mute);font-size:12px}
+.wzfig{display:block;width:100%;height:auto;max-height:290px;margin:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.wzfig text{font:13px "Schibsted Grotesk",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}.wzfig text.m{fill:var(--mute);font-size:12px}.wzfig text.h{fill:var(--t2);font-weight:700}
+.wzfig .ln{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}.wzfig .th{stroke:var(--mute);stroke-width:1.5;fill:none}
+.wzfig .hl{stroke:var(--t2);stroke-width:2.5;fill:none;stroke-linecap:round}.wzfig .hlf{fill:var(--t2);stroke:none}.wzfig .ok{stroke:var(--ok);stroke-width:2;fill:none}
+.wzfig .dash{stroke-dasharray:7 5}.wzfig .box{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.wzfig .gnd{stroke:var(--mute);stroke-width:2}
+#wzPlot{width:100%;height:190px;display:block}
+#arbar [hidden]{display:none!important}
+.arwz{display:flex;gap:8px;margin:0 0 10px}.arwz button{flex:1}
+#arPk0[aria-pressed=true]{background:var(--t1);color:var(--bg);border-color:var(--t1)}
 dialog textarea,dialog input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .std{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .std small{display:block;color:var(--mute)}
@@ -458,7 +478,7 @@ body.qon{overflow:hidden}
  <div class="argrid">
   <div class="arplots">
    <div class="panel">
-    <div class="phead"><h2 id="arPT">Pattern</h2><span class="pctl"><select id="arShow" aria-label="What to plot"><option value="hv">Horizontal and vertical source</option><option value="total">Total (H + V power)</option><option value="cp">Circular: RHCP and LHCP</option></select></span></div>
+    <div class="phead"><h2 id="arPT">Pattern</h2><span class="pctl"><button id="arPk0" aria-pressed="false" title="Measure angles from the strongest point of the pattern (at the chosen frequency) instead of from the turntable’s 0°">Peak = 0°</button><select id="arShow" aria-label="What to plot"><option value="hv">Horizontal and vertical source</option><option value="total">Total (H + V power)</option><option value="cp">Circular: RHCP and LHCP</option></select></span></div>
     <canvas id="arPolar" aria-label="Polar radiation pattern"></canvas>
     <div class="arfreq"><label for="arF">Frequency</label><input id="arF" type="range" min="0" max="100" value="50"><span id="arFTxt" class="status"></span></div>
    </div>
@@ -466,6 +486,7 @@ body.qon{overflow:hidden}
    <div class="panel" id="arARp" hidden><div class="phead"><h2>Axial ratio against angle</h2></div><canvas id="arAR" aria-label="Axial ratio against angle"></canvas></div>
   </div>
   <aside class="arside">
+   <div class="arwz"><button id="arWzSet">Setup wizard</button><button id="arWzRef">Calibrate a reference antenna</button></div>
    <section class="sabar" id="arbar" aria-label="Antenna range settings">
     <div class="sakeys" role="group" aria-label="Antenna range settings">
      <button data-g="arSet" aria-expanded="false" aria-controls="g_arSet"><b>Setup</b><span id="sum_arSet"></span></button>
@@ -474,13 +495,22 @@ body.qon{overflow:hidden}
      <button data-g="arSes" aria-expanded="false" aria-controls="g_arSes"><b>Session</b><span id="sum_arSes"></span></button>
     </div>
     <fieldset id="g_arSet" hidden><legend>Setup</legend>
-     <label>Centre (MHz)<input id="arC" type="number" step="any"></label>
-     <label>Span (MHz)<input id="arSp" type="number" step="any" min="0.01"></label>
+     <label style="flex-basis:100%;max-width:none">Enter frequencies as<select id="arFm"><option value="cs">Centre and span</option><option value="ss">Start and stop</option></select></label>
+     <label class="arcs">Centre (MHz)<input id="arC" type="number" step="any"></label>
+     <label class="arcs">Span (MHz)<input id="arSp" type="number" step="any" min="0.01"></label>
+     <label class="arss" hidden>Start (MHz)<input id="arFa" type="number" step="any"></label>
+     <label class="arss" hidden>Stop (MHz)<input id="arFb" type="number" step="any"></label>
      <label>Points<select id="arN"><option>51</option><option>101</option><option>201</option></select></label>
      <label>Sweeps averaged per capture<select id="arAvg"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
      <label>Plot floor<select id="arFloor"><option value="-30">−30 dB</option><option value="-40">−40 dB</option><option value="-50">−50 dB</option></select></label>
      <label class="qchk" style="flex-basis:100%"><input type="checkbox" id="arLiveChk"> Live level while you align</label>
      <p class="status sanote" id="arSetNote"></p>
+     <p class="status sanote" style="flex-basis:100%"><b>Calibration:</b> <span id="arCalTxt"></span></p>
+     <button id="arCalRange">Calibrate range cables…</button><button id="arCalMenu">Calibration menu…</button>
+     <label style="flex-basis:100%;max-width:none">Gain reference<select id="arGref"></select></label>
+     <label style="flex-basis:100%;max-width:none" id="arGmodeL">The reference antenna is<select id="arGmode"><option value="src">the source antenna (just select it)</option><option value="sub">on the turntable for the range check (substitution)</option></select></label>
+     <button id="arGload">Load reference file…</button><button id="arGdel">Remove from list</button><input type="file" id="arGfile" accept=".json,application/json" hidden>
+     <p class="status sanote" id="arGtxt" style="flex-basis:100%"></p>
     </fieldset>
     <fieldset id="g_arCutG" hidden><legend>Cut</legend>
      <label style="flex-basis:100%;max-width:none">Cut<select id="arCutSel"></select></label>
@@ -703,6 +733,14 @@ body.qon{overflow:hidden}
   <div class="row"><button id="portCancel">Use demo instead</button></div>
 </dialog>
 
+<dialog id="wzDlg" aria-labelledby="wzH">
+  <p class="status" id="wzStep" style="margin:0"></p>
+  <h2 id="wzH"></h2>
+  <div id="wzBody"></div>
+  <p class="status armsg" id="wzMsg" aria-live="polite"></p>
+  <div class="row"><button id="wzBack">Back</button><button class="go" id="wzNext">Next</button><button id="wzClose" style="margin-left:auto">Close</button></div>
+</dialog>
+
 <dialog id="calDlg" aria-labelledby="calH">
   <h2 id="calH">Calibration</h2>
   <p class="status" id="defBanner" hidden style="color:var(--t2);font-weight:600"></p>
@@ -865,7 +903,7 @@ function calUI(){
 }
 async function measure(k,btn){
   if(!live){say('Connect a NanoVNA first: calibration needs real measurements.');return}
-  setAuto(false);if(defMode)fullRange();btn.disabled=true;
+  setAuto(false);if(defMode)(arOn?arApplySetup:fullRange)();btn.disabled=true;
   try{
     while(busy)await wait(50);
     live.measuring=true;
@@ -893,7 +931,8 @@ $('calGo').onclick=()=>{
   cal={version:1,created:new Date().toISOString(),name:$('calName').value.trim(),description:$('calDesc').value.trim(),
     device:$('status').textContent,deviceKey:live?devKey(lim):null,isDefault:defMode,sweep:{startHz:s.f[0],stopHz:s.f[n-1],points:n},f:s.f,D,S,R,T:s.thru?s.thru.t:null};
   apply();render();calUI();
-  if(defMode&&live){defMode=false;updDef();if(saveDefault(cal))say('Default calibration for '+devKey(lim)+' computed, applied and stored on this computer. It loads automatically whenever this model connects.')}
+  if(arOn)cal.range=true;
+  if(defMode&&live){defMode=false;updDef();if(saveDefault(cal))say(arOn?'Antenna range default for '+devKey(lim)+' computed, applied and stored on this computer. It loads whenever you open the antenna range with this model.':'Default calibration for '+devKey(lim)+' computed, applied and stored on this computer. It loads automatically whenever this model connects.')}
   else say('Calibration computed and applied to live data. Add a description and save it to keep it, or use Set as default.');
 };
 $('calSave').onclick=async()=>{
@@ -1412,16 +1451,16 @@ const devKey=l=>l.name.startsWith('model not recognised')?'unrecognised model':l
 function fullRange(){$('start').value=+(lim.lo/1e6).toFixed(6);$('stop').value=+(lim.hi/1e6).toFixed(6);clampRange()}
 function updDef(){
   const b=$('defBanner');b.hidden=!defMode;
-  b.textContent=defMode?'Creating the default calibration for '+devKey(lim)+': remove all cables and adapters, fit each standard directly on the instrument’s own port (use a through adapter between CH0 and CH1 for the Through), and keep the full frequency range. It is stored on this computer when you press Compute.':'';
+  b.textContent=defMode&&arOn?'Creating the antenna range default for '+devKey(lim)+': fit each standard at the far end of the long test cables, where they meet the antennas (the CH0 cable for Open, Short and Load), and join the two cable ends with a barrel for the Through. It covers this session’s frequencies (Setup) and is stored on this computer when you press Compute, separately from the bench default.':defMode?'Creating the default calibration for '+devKey(lim)+': remove all cables and adapters, fit each standard directly on the instrument’s own port (use a through adapter between CH0 and CH1 for the Through), and keep the full frequency range. It is stored on this computer when you press Compute.':'';
 }
+const defKey=k=>((k||(arOn?'ar':'vna'))==='ar'?'nvnaDefCalAR:':'nvnaDefCal:')+devKey(lim);   // the antenna range keeps its own default (long test cables)
+function defGet(k){try{const c=JSON.parse(localStorage.getItem(defKey(k))||'null');return c&&c.f&&c.D&&c.S&&c.R&&c.f.length>1?c:null}catch(e){return null}}
 function saveDefault(c){
-  try{localStorage.setItem('nvnaDefCal:'+devKey(lim),JSON.stringify(c,(k,v)=>typeof v==='number'?+v.toPrecision(10):v));return true}
+  try{localStorage.setItem(defKey(),JSON.stringify(c,(k,v)=>typeof v==='number'?+v.toPrecision(10):v));return true}
   catch(e){say('Could not store the default on this computer ('+e.message+'). Use Save to file instead.');return false}
 }
 function loadDefault(){
-  let c=null;
-  try{c=JSON.parse(localStorage.getItem('nvnaDefCal:'+devKey(lim))||'null')}catch(e){}
-  if(!c||!c.f||!c.D||!c.S||!c.R||c.f.length<2)return false;
+  const c=defGet();if(!c)return false;
   cal=c;$('calName').value=c.name||'';$('calDesc').value=c.description||'';apply();calUI();
   return true;
 }
@@ -1430,18 +1469,21 @@ function askDefault(){
   $('defDlg').showModal();
 }
 function startDefault(){
-  defMode=true;std={};fullRange();
+  defMode=true;std={};
+  if(arOn){arApplySetup();$('calName').value='Antenna range – '+devKey(lim);$('calDesc').value='Antenna range default for '+devKey(lim)+'. Reference plane at the far ends of the long test cables (where they connect to the source antenna and the antenna under test); Through made by joining the two cable ends with a barrel. '+fmtF(+$('start').value*1e6)+' to '+fmtF(+$('stop').value*1e6)+'.';calUI();updDef();say('');$('calDlg').showModal();return}
+  fullRange();
   $('calName').value='Default – '+devKey(lim);
   $('calDesc').value='Default calibration for '+devKey(lim)+'. Reference plane at the instrument’s own ports (CH0, and CH1 for the through), no cables or adapters attached. Full frequency range of the device.';
   calUI();updDef();say('');$('calDlg').showModal();
 }
 $('defYes').onclick=()=>{$('defDlg').close();startDefault()};
 $('defNo').onclick=()=>$('defDlg').close();
-$('calDlg').addEventListener('close',()=>{defMode=false;updDef()});
+$('calDlg').addEventListener('close',()=>{defMode=false;updDef();if(arOn)render()});
 $('calDef').onclick=()=>{
   if(!cal){say('Compute or load a calibration first.');return}
   if(!live){say('Connect the NanoVNA first, so its model is known.');return}
   cal.name=$('calName').value.trim()||cal.name;cal.description=$('calDesc').value.trim()||cal.description;cal.deviceKey=devKey(lim);cal.isDefault=true;
+  if(arOn){cal.range=true;if(saveDefault(cal))say('Stored as the antenna range default for '+devKey(lim)+' (the bench default is unchanged).');if(arOn)render();return}
   const part=cal.f[0]>lim.lo+1e5||cal.f[cal.f.length-1]<lim.hi-1e5;
   if(saveDefault(cal))say('Stored as the default for '+devKey(lim)+(part?'. Note: it does not cover the device’s full frequency range.':'.'));
 };
@@ -2481,8 +2523,9 @@ async function openPort(p){
       setLimits(modelLimits(ver.concat(info).join(' ')));
       $('status').innerHTML='Source: <b>text-shell NanoVNA</b> · version: '+(ver.join(' ')||'no reply')+(info.length?' · '+info.slice(0,3).join(' / '):'');
     }
+    if(arOn)arPrevCal=defGet('vna')||arPrevCal;   // the bench default comes back when the range is left
     const hasDef=loadDefault();
-    if(qTask){qLoadCal();qRun()}else{await fromDevice();if(!hasDef&&!qHome)askDefault()}
+    if(qTask){qLoadCal();qRun()}else{await fromDevice();if(!hasDef&&!qHome&&!arOn)askDefault();if(arOn){if(!hasDef)arMsg='No antenna range calibration is stored for '+devKey(lim)+' yet: patterns are fine without one; for absolute gain with the reference as the source, use Setup → Calibrate range cables.';render()}}
   }catch(e){
     try{if(live){try{await live.r.cancel()}catch(_){}live.r.releaseLock();live.w.releaseLock()}await p.close()}catch(_){}
     live=null;$('status').innerHTML='Source: <b>demo antenna</b> · '+e.message;
@@ -3175,7 +3218,7 @@ function qInit(){
 // CH0 feeds a fixed source antenna, CH1 receives from the antenna under test on the turntable. Each capture stores a whole
 // complex S21 sweep, so patterns can be viewed at any frequency of the session afterwards. Captures with the source
 // horizontal and vertical give the circular components: E_R=(E_H−jE_V)/√2, E_L=(E_H+jE_V)/√2.
-var arOn=false,arAng=0,arPol='H',arBusy=false,arOpen=null,arPrev=null,arFi=-1,arUndo=[],arMsg='',arDemoRef=null;
+var arOn=false,arAng=0,arPol='H',arBusy=false,arOpen=null,arPrev=null,arFi=-1,arUndo=[],arMsg='',arDemoRef=null,arPrevCal=undefined;
 const AR_KEY='fathomAR';
 function arNewCut(name,plane){return {name,plane,start:0,stop:350,step:10,pass:{H:{},V:{}}}}
 function arNew(){return {v:1,name:'Antenna under test',sep:3,created:new Date().toISOString(),setup:{c:137.9,sp:10,n:101,avg:2,floor:-40,live:true},f:null,ref:{H:null,V:null},cuts:[arNewCut('Azimuth','az'),arNewCut('Elevation','el')],cur:0}}
@@ -3198,6 +3241,8 @@ function arEnter(){
     arPrev={s:$('start').value,e:$('stop').value,pts:$('pts').value,segs:$('segs').value,tr:$('trace').value,demo:qDemo,plots:nPlots};
     setAuto(false);qDemo='ar';$('trace').value='s21';
     arApplySetup();
+    arPrevCal=cal;const rc=defGet('ar');   // the range's own default replaces the bench calibration while the range is open
+    if(rc){cal=rc;$('calName').value=rc.name||'';$('calDesc').value=rc.description||'';apply();calUI()}
     const A=arAngles(arCut());if(!A.includes(arAng))arAng=A[0]||0;
   }
   buildModes();arUI();
@@ -3207,6 +3252,7 @@ function arEnter(){
 function arExit(){
   if(!arOn)return;
   arOn=false;document.body.classList.remove('ar');setAuto(false);
+  if(arPrevCal!==undefined){cal=arPrevCal;arPrevCal=undefined;$('calName').value=cal?cal.name||'':'';$('calDesc').value=cal?cal.description||'':'';apply();calUI()}   // back to the bench calibration
   const p=arPrev;arPrev=null;
   if(p){$('start').value=p.s;$('stop').value=p.e;$('pts').value=p.pts;$('segs').value=p.segs;$('trace').value=p.tr;qDemo=p.demo;clampRange(true);updTot()}
   buildModes();
@@ -3261,29 +3307,53 @@ function arCorr(c,fi){   // reading at turntable angle a → value as if measure
   return a=>{const g=arGeom(c,a),m=g.d/g.R,ph=k*(g.d-g.R);return {m:[m*Math.cos(ph),m*Math.sin(ph)],a:+g.psi.toFixed(2)}};
 }
 // -- analysis at one frequency
-function arCP(H,V,fi){   // circular components, with the range's H/V difference taken out when the range check was done
-  let h=H,v=V;const r=arS.ref;
-  if(r.H&&r.V){h=C.div(H,arX(r.H,fi));v=C.div(V,arX(r.V,fi))}
+function arRangeCorr(fi){   // the range check: scale H and V so the reference reads the same on both, keeping their geometric mean
+  const r=arS.ref;if(!(r&&r.H&&r.V))return null;
+  const a=arX(r.H,fi),b=arX(r.V,fi),ma=Math.hypot(...a),mb=Math.hypot(...b);if(!(ma>0&&mb>0))return null;
+  const m0=Math.sqrt(ma*mb);return {h:C.div([m0,0],a),v:C.div([m0,0],b),m0};
+}
+const fspl=(f,d)=>20*Math.log10(4*Math.PI*d*f/C0);   // free-space path loss (dB)
+function arRefAt(g,f){   // a reference antenna's gain (dBi) at f, interpolated; null outside its frequencies
+  const F=g&&g.f,G=g&&g.g;if(!F||!F.length)return null;
+  if(F.length===1)return Math.abs(f-F[0])<=5e5?G[0]:null;
+  const tol=Math.max(1e3,(F[F.length-1]-F[0])/(F.length-1)/2);if(f<F[0]-tol||f>F[F.length-1]+tol)return null;
+  if(f<=F[0])return G[0];if(f>=F[F.length-1])return G[G.length-1];
+  let i=1;while(F[i]<f)i++;return G[i-1]+(G[i]-G[i-1])*(f-F[i-1])/(F[i]-F[i-1]);
+}
+function arGainOff(fi){   // dB to add to S21 (in dB) to get gain, for H-source, V-source and combined (H+V) traces
+  const g=arS.gref,F=arS.f||(sw&&sw.f)||[],f=F[fi];if(!g)return null;if(!f)return {why:'no sweep yet'};
+  const G=arRefAt(g,f);if(G==null)return {why:'the reference “'+g.name+'” does not cover '+(f/1e6).toFixed(3)+' MHz'};
+  if((g.mode||'src')==='src'){const o=fspl(f,+arS.sep||3)-G;return {H:o,V:o,HV:o,G}}
+  const r=arS.ref,o={G};   // substitution: the range check captures are the reference antenna on the turntable
+  if(r.H)o.H=G-dBc(arX(r.H,fi));if(r.V)o.V=G-dBc(arX(r.V,fi));
+  const rc=arRangeCorr(fi);if(rc)o.HV=G-20*Math.log10(rc.m0);
+  if(o.H==null&&o.V==null)o.why='substitution needs the range check, captured with “'+g.name+'” on the turntable (Polarisation key)';
+  else if(o.HV==null)o.whyHV='combined gain needs both range check captures (H→H and V→V)';
+  return o;
+}
+function arCP(h,v){   // circular components of the (range-corrected) H and V responses
   const s=Math.SQRT1_2,jv=[-v[1],v[0]],R=[(h[0]-jv[0])*s,(h[1]-jv[1])*s],L=[(h[0]+jv[0])*s,(h[1]+jv[1])*s];
   const rm=Math.hypot(...R),lm=Math.hypot(...L);
   const sw_=!!arS.swap,r2=sw_?lm:rm,l2=sw_?rm:lm;   // the sense depends on which way the source was turned to vertical
   return {R:20*Math.log10(Math.max(r2,1e-12)),L:20*Math.log10(Math.max(l2,1e-12)),ar:20*Math.log10((rm+lm)/Math.max(1e-12,Math.abs(rm-lm))),sense:r2>=l2?'RHCP':'LHCP'};
 }
-function arTraces(c,fi,show){   // the series to plot, in dB before normalising
-  const A=arAngles(c),H=[],V=[],T=[],R=[],L=[],AR=[],cor=arCorr(c,fi);
+function arTraces(c,fi,show){   // the series to plot, in dB (or dBi) before normalising
+  const A=arAngles(c),H=[],V=[],T=[],R=[],L=[],AR=[],cor=arCorr(c,fi),rc=arRangeCorr(fi);
   A.forEach(a0=>{
     const k=cor(a0),a=k.a,h0=c.pass.H[a0]&&arX(c.pass.H[a0],fi),v0=c.pass.V[a0]&&arX(c.pass.V[a0],fi),h=h0&&C.mul(h0,k.m),v=v0&&C.mul(v0,k.m);   // corrected for the mounting offset
     if(h)H.push({a,d:dBc(h)});if(v)V.push({a,d:dBc(v)});
-    if(h&&v){T.push({a,d:10*Math.log10(Math.hypot(...h)**2+Math.hypot(...v)**2)});const p=arCP(h,v,fi);R.push({a,d:p.R});L.push({a,d:p.L});AR.push({a,d:p.ar,s:p.sense})}
+    if(h&&v){const hc=rc?C.mul(h,rc.h):h,vc=rc?C.mul(v,rc.v):v;T.push({a,d:10*Math.log10(Math.hypot(...hc)**2+Math.hypot(...vc)**2)});const p=arCP(hc,vc);R.push({a,d:p.R});L.push({a,d:p.L});AR.push({a,d:p.ar,s:p.sense})}
   });
+  const raw=Math.max(-300,...H.map(q=>q.d),...V.map(q=>q.d));   // strongest measured S21, whatever is plotted
   let tr;
-  if(show==='total')tr=[{n:'Total',p:T,col:'--t1'}];
-  else if(show==='cp')tr=[{n:'RHCP',p:R,col:'--t1'},{n:'LHCP',p:L,col:'--t2'}];
-  else tr=[{n:'Source H',p:H,col:'--t1'},{n:'Source V',p:V,col:'--t2'}];
+  if(show==='total')tr=[{n:'Total',p:T,col:'--t1',o:'HV'}];
+  else if(show==='cp')tr=[{n:'RHCP',p:R,col:'--t1',o:'HV'},{n:'LHCP',p:L,col:'--t2',o:'HV'}];
+  else tr=[{n:'Source H',p:H,col:'--t1',o:'H'},{n:'Source V',p:V,col:'--t2',o:'V'}];
+  const go=arGainOff(fi),abs=!!go&&tr.some(t=>t.p.length)&&tr.every(t=>!t.p.length||go[t.o]!=null);
+  if(abs)tr.forEach(t=>t.p.forEach(q=>q.d+=go[t.o]));
   const mx=Math.max(-300,...tr.flatMap(t=>t.p.map(q=>q.d)));
   tr.forEach(t=>t.p.forEach(q=>q.n=q.d-mx));
-  const raw=Math.max(-300,...H.map(q=>q.d),...V.map(q=>q.d));   // strongest measured S21, whatever is plotted
-  return {tr,AR,max:raw};
+  return {tr,AR,max:raw,abs,peak:mx,unit:show==='cp'?'dBic':'dBi',go,why:go&&!abs?(go.why||go.whyHV||''):''};
 }
 function arMetrics(p,full){   // peak, half-power beamwidth, front-to-back and highest sidelobe of one normalised trace
   if(p.length<3)return null;
@@ -3302,17 +3372,18 @@ function arMetrics(p,full){   // peak, half-power beamwidth, front-to-back and h
 }
 
 // -- drawing
-function arPolarDraw(cv,c,T,floor,fi){
+function arPolarDraw(cv,c,T,floor,fi,rot){
+  rot=rot||0;
   const pw=cv.parentElement.clientWidth-24,sz=Math.max(260,Math.min(pw,deskOn?Math.max(320,innerHeight-210):pw));
   cv.style.width=sz+'px';cv.style.height=sz+'px';
-  const {x,w,h}=setup(cv),cx=w/2,cy=h/2,R=Math.min(w,h)/2-26,rr=d=>R*Math.max(0,(d-floor)/(-floor)),P=(a,d)=>[cx+rr(d)*Math.sin(a*Math.PI/180),cy-rr(d)*Math.cos(a*Math.PI/180)];
+  const {x,w,h}=setup(cv),cx=w/2,cy=h/2,R=Math.min(w,h)/2-26,rr=d=>R*Math.max(0,(d-floor)/(-floor)),P=(a,d)=>[cx+rr(d)*Math.sin((a-rot)*Math.PI/180),cy-rr(d)*Math.cos((a-rot)*Math.PI/180)];
   x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;
   const rings=[0,-3,-10,-20,-30,-40,-50].filter(v=>v>=floor);
   rings.forEach(v=>{x.strokeStyle=css('--grid');x.setLineDash(v===-3?[4,4]:[]);x.beginPath();x.arc(cx,cy,rr(v),0,7);x.stroke()});x.setLineDash([]);
   x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle=css('--line');x.stroke();
-  x.fillStyle=css('--mute');x.textAlign='left';rings.forEach(v=>{if(v>floor)x.fillText(v+' dB',cx+3,cy-rr(v)+11)});
+  x.fillStyle=css('--mute');x.textAlign='left';rings.forEach(v=>{if(v>floor)x.fillText(T.abs?(v+T.peak).toFixed(1)+' '+T.unit:v+' dB',cx+3,cy-rr(v)+11)});
   x.textAlign='center';
-  for(let a=0;a<360;a+=30){const [x1,y1]=P(a,0),[x0,y0]=P(a,floor);x.strokeStyle=css('--grid');x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const [tx,ty]=[cx+(R+14)*Math.sin(a*Math.PI/180),cy-(R+14)*Math.cos(a*Math.PI/180)+4];x.fillText(a+'°',tx,ty)}
+  for(let a=0;a<360;a+=30){const [x1,y1]=P(a+rot,0),[x0,y0]=P(a+rot,floor);x.strokeStyle=css('--grid');x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();const [tx,ty]=[cx+(R+14)*Math.sin(a*Math.PI/180),cy-(R+14)*Math.cos(a*Math.PI/180)+4];x.fillText((rot&&a>180?a-360:a)+'°',tx,ty)}
   const full=arFull(c);
   T.tr.forEach(t=>{
     if(!t.p.length)return;
@@ -3327,36 +3398,48 @@ function arPolarDraw(cv,c,T,floor,fi){
   // legend
   x.textAlign='left';x.font='12px "Schibsted Grotesk",sans-serif';let ly=14;
   T.tr.forEach(t=>{x.fillStyle=css(t.col);x.fillRect(6,ly-8,14,3);x.fillStyle=css('--ink');x.fillText(t.n+(t.p.length?'':' (none yet)'),24,ly);ly+=16});
+  if(rot){x.fillStyle=css('--mute');x.fillText('0° = peak (turntable '+(+rot.toFixed(1))+'°)',6,ly);}
 }
-function arRectDraw(cv,c,series,lo,hi,yl,ref){
-  const {x,w,h}=setup(cv),L=44,R=10,T=10,B=24,A=arAngles(c),a0=c.start,a1=Math.max(c.stop,a0+1),px=a=>L+(w-L-R)*(a-a0)/(a1-a0),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
+function arRectDraw(cv,c,series,lo,hi,yl,ref,rot){   // level against angle, with 0° in the middle (−180° … +180°)
+  rot=rot||0;const w180=a=>{let v=((a-rot)%360+360)%360;return v>180+1e-9?v-360:v};
+  const {x,w,h}=setup(cv),L=44,R=10,T=10,B=24,a0=-180,a1=180,px=a=>L+(w-L-R)*(a-a0)/(a1-a0),py=v=>T+(h-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);
   x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.lineWidth=1;x.strokeStyle=css('--grid');x.fillStyle=css('--mute');
   const st=(hi-lo)>30?10:(hi-lo)>12?5:2;x.textAlign='right';
   for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v+(yl||''),L-5,y+4)}
-  x.textAlign='center';const sa=niceUp((a1-a0)/(w<420?4:8));
-  for(let a=Math.ceil(a0/sa)*sa;a<=a1+1e-9;a+=sa){const X=px(a);x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.fillText(a+'°',X,h-7)}
+  x.textAlign='center';const sa=w<420?90:45;
+  for(let a=a0;a<=a1+1e-9;a+=sa){const X=px(a);x.strokeStyle=css(a===0?'--line':'--grid');x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.fillText((a>0?'+':'')+a+'°',X,h-7)}
   if(ref!=null){x.save();x.setLineDash([5,4]);x.strokeStyle=css('--ok');const y=py(ref);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.restore()}
-  series.forEach(t=>{if(!t.p.length)return;x.strokeStyle=x.fillStyle=css(t.col);x.lineWidth=2;x.beginPath();t.p.forEach((q,i)=>{const X=px(q.a),Y=py(t.k?q[t.k]:q.n);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
-    t.p.forEach(q=>{x.beginPath();x.arc(px(q.a),py(t.k?q[t.k]:q.n),2.2,0,7);x.fill()})});
-  x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);const X=px(arAng);if(X>=L&&X<=w-R){x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke()}x.restore();
+  const full=arFull(c),gap=Math.max(2.5*(c.step||10),30);
+  series.forEach(t=>{
+    if(!t.p.length)return;
+    const P=t.p.map(q=>({X:w180(q.a),Y:t.k?q[t.k]:q.n})).sort((u,v)=>u.X-v.X);
+    x.strokeStyle=x.fillStyle=css(t.col);x.lineWidth=2;x.beginPath();
+    P.forEach((q,i)=>{const X=px(q.X),Y=py(q.Y);if(i&&q.X-P[i-1].X<=gap)x.lineTo(X,Y);else x.moveTo(X,Y)});
+    if(full&&P.length>1){const f=P[0],l=P[P.length-1],d=f.X+360-l.X;if(d>0&&d<=gap){const ye=l.Y+(f.Y-l.Y)*(180-l.X)/d;x.moveTo(px(l.X),py(l.Y));x.lineTo(px(180),py(ye));x.moveTo(px(-180),py(ye));x.lineTo(px(f.X),py(f.Y))}}   // close the circle across ±180°
+    x.stroke();P.forEach(q=>{x.beginPath();x.arc(px(q.X),py(q.Y),2.2,0,7);x.fill()});
+  });
+  x.save();x.strokeStyle=css('--mk');x.setLineDash([4,3]);const X=px(w180(arAng));x.beginPath();x.moveTo(X,T);x.lineTo(X,h-B);x.stroke();x.restore();
 }
 function arRender(){
   if(!arOn)return;
   arUI();
   const c=arCut(),fi=arFidx(),F=arS.f||(sw&&sw.f)||[],fl=+arS.setup.floor||-40,show=$('arShow').value;
   const T=arTraces(c,fi,show);
-  $('arPT').textContent=c.name+' pattern at '+(F.length?(F[fi]/1e6).toFixed(3)+' MHz':'—')+' (normalised)';
-  arPolarDraw($('arPolar'),c,T,fl,fi);
-  arRectDraw($('arRect'),c,T.tr.map(t=>({p:t.p,col:t.col})),fl,0,' dB');
-  const hasAR=T.AR.length>1;$('arARp').hidden=!hasAR;
-  if(hasAR){const top=Math.max(6,Math.ceil(Math.min(30,Math.max(...T.AR.map(q=>q.d)))/5)*5);arRectDraw($('arAR'),c,[{p:T.AR,col:'--t2',k:'d'}],0,top,' dB',3)}
   // results for the main trace (the stronger one)
   const main=T.tr.slice().sort((u,v)=>Math.max(-300,...v.p.map(q=>q.n))-Math.max(-300,...u.p.map(q=>q.n)))[0],m=main&&arMetrics(main.p,arFull(c));
+  const rot=arS.pk0&&m?m.peak.a:0,da=a=>{if(!rot)return a;let v=((a-rot)%360+360)%360;return v>180+1e-9?v-360:v};   // Peak = 0°: angles from the strongest point
+  $('arPT').textContent=c.name+(T.abs?' gain pattern':' pattern')+' at '+(F.length?(F[fi]/1e6).toFixed(3)+' MHz':'—')+(T.abs?' ('+T.unit+')':' (normalised)');
+  arPolarDraw($('arPolar'),c,T,fl,fi,rot);
+  if(T.abs){const top=Math.ceil(T.peak/5)*5;arRectDraw($('arRect'),c,T.tr.map(t=>({p:t.p,col:t.col,k:'d'})),top+fl,top,'',null,rot);$('arRT').textContent='Gain against angle ('+T.unit+')'}
+  else{arRectDraw($('arRect'),c,T.tr.map(t=>({p:t.p,col:t.col})),fl,0,' dB',null,rot);$('arRT').textContent='Level against angle'}
+  const hasAR=T.AR.length>1;$('arARp').hidden=!hasAR;
+  if(hasAR){const top=Math.max(6,Math.ceil(Math.min(30,Math.max(...T.AR.map(q=>q.d)))/5)*5);arRectDraw($('arAR'),c,[{p:T.AR,col:'--t2',k:'d'}],0,top,' dB',3,rot)}
   const cd=(l,v,cl,wd)=>`<div${wd?' class="wide"':''}><span>${l}</span><strong${cl?` class="${cl}"`:''}>${v}</strong></div>`;
   let h='';
   if(m){
-    const fa=v=>+(+v).toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°';
-    h+=cd('Peak ('+main.n+')',fa(m.peak.a))+cd('Beamwidth (−3 dB)',m.bw!=null?m.bw.toFixed(0)+'°':'wider than the cut')+cd('Front-to-back',m.fb!=null?m.fb.toFixed(1)+' dB':'–')+cd('Highest sidelobe',m.sl?m.sl.n.toFixed(1)+' dB at '+fa(m.sl.a):'none');
+    const fa=v=>{v=da(+v);return +v.toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°'};
+    if(T.abs)h+=cd('Peak gain ('+main.n+')',T.peak.toFixed(1)+' '+T.unit,'ok');
+    h+=cd('Peak ('+main.n+')',rot?'0° (turntable '+(+(+m.peak.a).toFixed(1))+'°)':fa(m.peak.a))+cd('Beamwidth (−3 dB)',m.bw!=null?m.bw.toFixed(0)+'°':'wider than the cut')+cd('Front-to-back',m.fb!=null?m.fb.toFixed(1)+' dB':'–')+cd('Highest sidelobe',m.sl?m.sl.n.toFixed(1)+' dB at '+fa(m.sl.a):'none');
   }else h+=cd('Results','Capture at least three angles to see the pattern figures.','',1);
   if(hasAR){
     const pk=m?m.peak.a:0,q=T.AR.reduce((b,q)=>Math.abs(q.a-pk)<Math.abs(b.a-pk)?q:b,T.AR[0]),good=T.AR.filter(q=>q.d<3);
@@ -3364,16 +3447,19 @@ function arRender(){
     if(q.d<3){const n=T.AR.length,i0=T.AR.indexOf(q),fullc=arFull(c)&&n===arAngles(c).length;let l=i0,r=i0;
       for(let s=1;s<n;s++){const j=fullc?(i0-s+n)%n:i0-s;if(j<0||T.AR[j].d>=3)break;l=j}
       for(let s=1;s<n;s++){const j=fullc?(i0+s)%n:i0+s;if(j>=n||T.AR[j].d>=3)break;r=j}
-      const w=((T.AR[r].a-T.AR[l].a)+360)%360||(l===r?0:360),fa3=v=>+(((v%360)+360)%360).toFixed(0)+'°';run=fa3(T.AR[l].a)+' to '+fa3(T.AR[r].a)+' ('+w.toFixed(0)+'° wide)'}
-    const fa2=v=>+(+v).toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°';
+      const w=((T.AR[r].a-T.AR[l].a)+360)%360||(l===r?0:360),fa3=v=>rot?(+da(v).toFixed(0))+'°':+(((v%360)+360)%360).toFixed(0)+'°';run=fa3(T.AR[l].a)+' to '+fa3(T.AR[r].a)+' ('+w.toFixed(0)+'° wide)'}
+    const fa2=v=>{v=da(+v);return +v.toFixed(Math.abs(v-Math.round(v))<.05?0:1)+'°'};
     h+=cd('Axial ratio at '+fa2(q.a),q.d.toFixed(1)+' dB',q.d<3?'ok':'bad')+cd('Sense',q.s)+cd('Axial ratio under 3 dB around the peak',run,q.d<3?'':'bad',1);
   }
   const lam=arLam(),sl=arS.sep/lam,of=c.off&&+c.off.r>0?c.off:null;
   if(of)h+=cd('Offset correction',of.r+' cm '+{to:'towards the source',away:'away from the source',right:'to the right',left:'to the left'}[of.dir||'to']+' at 0°','',1);
+  if(arS.gref)h+=cd('Gain reference',T.abs?arS.gref.name+(arS.gref.mode==='sub'?' (substitution)':' (as the source, '+(T.go.G>=0?'+':'')+T.go.G.toFixed(2)+' dBi)'):'not applied: '+T.why,T.abs?'':'bad',1);
   h+=cd('Separation',arS.sep+' m = '+sl.toFixed(1)+' λ',sl<2?'bad':'',0)+cd('Strongest reading',T.max>-299?T.max.toFixed(1)+' dB (S21)':'–');
   $('arRes').innerHTML=h;
   // live level at the chosen frequency
   const lv=sw&&sw.t&&sw.f.length===(arS.f||sw.f).length?dBc(sw.t[Math.min(fi,sw.t.length-1)]):null,cap=c.pass[arPol][arAng];
+  if(wz&&$('wzCal'))$('wzCal').textContent=arCalTxt();
+  setTimeout(()=>{if(wz&&$('wzLive'))$('wzLive').textContent=$('arLiveTxt').textContent},0);
   $('arLiveTxt').textContent=lv!=null?(timer?'Live':'Last sweep')+' at '+((F[fi]||sw.f[fi])/1e6).toFixed(3)+' MHz: '+lv.toFixed(1)+' dB'+(cap?' (captured here: '+dBc(arX(cap,fi)).toFixed(1)+' dB)':''):'';
 }
 
@@ -3382,8 +3468,15 @@ function arUI(){
   const S=$('arbar');if(!S||!arOn)return;
   const u=arS.setup,c=arCut(),A=arAngles(c),a=document.activeElement,put=(id,v)=>{if(a!==$(id))$(id).value=v};
   S.querySelectorAll('[data-g]').forEach(b=>{const o=b.dataset.g===arOpen;b.setAttribute('aria-expanded',o);$('g_'+b.dataset.g).hidden=!o});
-  put('arC',u.c);put('arSp',u.sp);put('arN',u.n);put('arAvg',u.avg);put('arFloor',u.floor);$('arLiveChk').checked=!!u.live;
-  const lock=!!arS.f;['arC','arSp','arN'].forEach(id=>$(id).disabled=lock);
+  const fm=u.fm==='ss'?'ss':'cs',fa=+(u.c-u.sp/2).toFixed(6),fb=+(u.c+u.sp/2).toFixed(6);
+  put('arFm',fm);S.querySelectorAll('#g_arSet .arcs').forEach(l=>l.hidden=fm==='ss');S.querySelectorAll('#g_arSet .arss').forEach(l=>l.hidden=fm!=='ss');
+  put('arC',u.c);put('arSp',u.sp);put('arFa',fa);put('arFb',fb);put('arN',u.n);put('arAvg',u.avg);put('arFloor',u.floor);$('arLiveChk').checked=!!u.live;
+  const lock=!!arS.f;['arC','arSp','arFa','arFb','arN'].forEach(id=>$(id).disabled=lock);
+  $('arCalTxt').textContent=arCalTxt();
+  {const L=arLib(),g=arS.gref,inL=g&&L.some(r=>r.id===g.id),o=t=>t.replace(/</g,'&lt;');
+   $('arGref').innerHTML='<option value="">None: relative patterns (0 dB at the peak)</option>'+L.map(r=>`<option value="${r.id}">${o(r.name)} · ${o(arRefRange(r))}</option>`).join('')+(g&&!inL?`<option value="${g.id}">${o(g.name)} (from this session)</option>`:'');
+   put('arGref',g?g.id:'');$('arGmodeL').hidden=!g;if(g)put('arGmode',g.mode||'src');$('arGdel').hidden=!(g&&inL);$('arGtxt').textContent=arGrefTxt()}
+  $('arPk0').setAttribute('aria-pressed',!!arS.pk0);
   $('arSetNote').textContent=lock?'Frequency settings are fixed for this session, because the captures share them. Start a new session (under Session) to change them.':'These apply to every capture in the session. Narrow spans with few points capture fastest.';
   $('arCutSel').innerHTML=arS.cuts.map((k,i)=>`<option value="${i}"${i===arS.cur?' selected':''}>${k.name.replace(/</g,'&lt;')} · ${arCount(k)} captures</option>`).join('');
   put('arCutName',c.name);put('arOffR',c.off&&+c.off.r>0?c.off.r:'');put('arOffD',(c.off&&c.off.dir)||'to');
@@ -3394,7 +3487,7 @@ function arUI(){
   put('arName',arS.name);put('arSep',arS.sep);
   const lam=arLam(),sl=arS.sep/lam;
   $('arSepTxt').textContent=arS.sep+' m is '+sl.toFixed(2)+' wavelengths at '+u.c+' MHz (λ = '+lam.toFixed(2)+' m). '+(sl<2?'Below 2 λ the antennas are close to each other’s near field: patterns are fine for comparing, but nulls look shallower than they are.':'Good.');
-  $('sum_arSet').textContent=u.c+' MHz ±'+(u.sp/2)+' · '+u.n+' pts';
+  $('sum_arSet').textContent=(fm==='ss'?fa+'–'+fb+' MHz':u.c+' MHz ±'+(u.sp/2))+' · '+u.n+' pts'+(arS.gref?' · dBi':'');
   $('sum_arCutG').textContent=c.name+' · '+arCount(c,'H')+' H / '+arCount(c,'V')+' V of '+A.length;
   $('sum_arPolG').textContent='Source '+(arPol==='H'?'horizontal':'vertical')+(r.H&&r.V?' · range checked':'');
   $('sum_arSes').textContent=arS.name+' · '+arS.sep+' m ('+sl.toFixed(1)+' λ)';
@@ -3408,8 +3501,54 @@ function arUI(){
 }
 const arKeys=$('arbar').querySelectorAll('.sakeys [data-g]');
 arKeys.forEach(b=>b.onclick=()=>{arOpen=arOpen===b.dataset.g?null:b.dataset.g;arUI();render()});
-function arSetup(){const u=arS.setup;if(arS.f)return;u.c=+$('arC').value||u.c;u.sp=Math.max(.01,+$('arSp').value||u.sp);u.n=+$('arN').value;arApplySetup();arSave();arFi=-1;runSweep()}
-['arC','arSp','arN'].forEach(id=>$(id).onchange=arSetup);
+function arSetup(e){
+  const u=arS.setup;if(arS.f)return;
+  if(e&&(e.target.id==='arFa'||e.target.id==='arFb')){const a=+$('arFa').value,b=+$('arFb').value;
+    if(!(b>a)){arMsg='Stop must be above start.';arUI();return}u.c=+((a+b)/2).toFixed(6);u.sp=+(b-a).toFixed(6)}
+  else{u.c=+$('arC').value||u.c;u.sp=Math.max(.01,+$('arSp').value||u.sp)}
+  u.n=+$('arN').value;arApplySetup();arSave();arFi=-1;runSweep();arUI();
+}
+['arC','arSp','arFa','arFb','arN'].forEach(id=>$(id).onchange=arSetup);
+$('arFm').onchange=()=>{arS.setup.fm=$('arFm').value;arSave();arUI()};
+// -- calibration and gain reference (Setup)
+function arCalCovers(){if(!cal)return false;const F=cal.f,a=+$('start').value*1e6,b=+$('stop').value*1e6,tol=Math.max(1e3,(F[F.length-1]-F[0])/(F.length-1)/2);return F[0]<=a+tol&&F[F.length-1]>=b-tol}
+const arCalRangeOK=()=>!!(cal&&cal.range&&cal.T&&arCalCovers());
+function arCalTxt(){
+  if(!cal)return 'none. Patterns don’t need one; absolute gain with the reference as the source needs the range cables calibrated.';
+  const nm='“'+(cal.name||'unnamed')+'”',cov=arCalCovers();
+  if(cal.range)return nm+' (antenna range'+(cal.T?'':', no Through, so cable loss is not removed')+')'+(cov?'.':'. It does not cover this session’s frequencies, so it is not applied.');
+  return nm+' (bench). It does not include the long range cables: fine for patterns, but calibrate the range cables before measuring absolute gain with the reference as the source.'+(cov?'':' It does not cover these frequencies either, so it is not applied.');
+}
+$('arCalRange').onclick=()=>startDefault();
+$('arCalMenu').onclick=()=>{calUI();$('calDlg').showModal()};
+const AR_LIB='fathomRefAnt';   // calibrated reference antennas, kept in this browser (and saved as files)
+function arLib(){try{const l=JSON.parse(localStorage.getItem(AR_LIB)||'[]');return Array.isArray(l)?l.filter(arRefOk):[]}catch(e){return []}}
+function arLibSet(l){try{localStorage.setItem(AR_LIB,JSON.stringify(l));return true}catch(e){return false}}
+function arLibAdd(r){return arLibSet(arLib().filter(x=>x.id!==r.id).concat([r]))}
+function arRefOk(r){return !!(r&&r.fathom==='antenna-reference'&&r.name&&Array.isArray(r.f)&&Array.isArray(r.g)&&r.f.length>0&&r.f.length===r.g.length)}
+function arRefRange(r){const F=r.f,G=r.g,mid=G[Math.floor(G.length/2)];return (F[0]/1e6).toFixed(1)+(F.length>1?'–'+(F[F.length-1]/1e6).toFixed(1):'')+' MHz, '+(mid>=0?'+':'')+(+mid).toFixed(1)+' dBi'}
+function arGrefTxt(){
+  const g=arS.gref;if(!g)return 'Patterns are relative (0 dB at the peak). Choose a calibrated reference antenna to see absolute gain; make one with “Calibrate a reference antenna” above.';
+  const a=+$('start').value*1e6,b=+$('stop').value*1e6,cov=arRefAt(g,a)!=null&&arRefAt(g,b)!=null;
+  let t=g.mode==='sub'?'Put “'+g.name+'” on the turntable at 0° for the range check (Polarisation key), matching the source, then measure the antenna under test in its place. Fathom compares every reading with it, which cancels the cables and most of the range: the more accurate way.'+(arS.ref.H||arS.ref.V?'':' The range check has not been captured yet.')
+    :'Mount “'+g.name+'” as the source antenna (CH0), '+arS.sep+' m from the turntable’s axis (Session). Fathom works out gain from the Friis equation: gain = S21 + path loss − the reference’s gain.'+(arCalRangeOK()?'':' Warning: the range cables are not calibrated with a Through for these frequencies, so their loss counts against the antenna under test (Calibrate range cables).');
+  if(!cov)t+=' Note: the reference covers '+arRefRange(g).split(',')[0]+', which does not cover all of this session’s frequencies.';
+  return t;
+}
+$('arGref').onchange=()=>{const id=$('arGref').value,r=arLib().find(x=>x.id===id);
+  if(!id)arS.gref=null;else if(r)arS.gref=Object.assign({},r,{mode:(arS.gref&&arS.gref.mode)||'src'});
+  arSave();render()};
+$('arGmode').onchange=()=>{if(arS.gref){arS.gref.mode=$('arGmode').value;arSave();render()}};
+$('arGload').onclick=()=>$('arGfile').click();
+$('arGfile').onchange=async()=>{const f=$('arGfile').files[0];if(!f)return;
+  try{const r=JSON.parse(await f.text());if(!arRefOk(r))throw new Error('not a Fathom reference antenna file');r.id=r.id||'r'+Date.now().toString(36);
+    if(!arLibAdd(r))throw new Error('this browser’s storage is full or blocked');arS.gref=Object.assign({},r,{mode:(arS.gref&&arS.gref.mode)||'src'});arSave();arMsg='Loaded reference antenna “'+r.name+'” and selected it.'}
+  catch(e){arMsg='Could not load it: '+e.message}
+  $('arGfile').value='';render()};
+$('arGdel').onclick=()=>{const g=arS.gref;if(!g)return;
+  if(!$('arGdel').dataset.sure){$('arGdel').dataset.sure=1;$('arGdel').textContent='Press again to remove “'+g.name+'” from the list';setTimeout(()=>{delete $('arGdel').dataset.sure;$('arGdel').textContent='Remove from list'},4000);return}
+  delete $('arGdel').dataset.sure;$('arGdel').textContent='Remove from list';arLibSet(arLib().filter(x=>x.id!==g.id));arS.gref=null;arSave();arMsg='Removed “'+g.name+'” from the list (its file is unchanged).';render()};
+$('arPk0').onclick=()=>{arS.pk0=!arS.pk0;arSave();render()};
 $('arAvg').onchange=()=>{arS.setup.avg=+$('arAvg').value;arSave();arUI()};
 $('arFloor').onchange=()=>{arS.setup.floor=+$('arFloor').value;arSave();render()};
 $('arLiveChk').onchange=()=>{arS.setup.live=$('arLiveChk').checked;arSave();setAuto(arS.setup.live);arUI()};
@@ -3476,17 +3615,289 @@ $('arPng').onclick=async()=>{
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));$('arSesTxt').textContent=await saveOut(arFname('png'),blob,'image/png');
 };
 
+// ---- wizards: setting up the range, and calibrating a reference antenna for gain
+var wz=null,wzBusy=false,wzDemo=null;
+const wzE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function wzList(){return wz?wz.steps.filter(s=>!s.when||s.when(wz.d)):[]}
+function wzCheck(){if(!wz)return;const s=wzList()[wz.i];$('wzNext').disabled=wzBusy||!!(s&&s.ok&&!s.ok(wz.d));$('wzBack').disabled=wzBusy||wz.i===0}
+function wzShow(){
+  const L=wzList();wz.i=Math.max(0,Math.min(wz.i,L.length-1));const s=L[wz.i],d=wz.d;
+  $('wzStep').textContent=wz.title+' · step '+(wz.i+1)+' of '+L.length;
+  $('wzH').textContent=s.t;$('wzBody').innerHTML=s.html(d);$('wzMsg').textContent='';
+  $('wzBody').querySelectorAll('[data-wz]').forEach(el=>{
+    const k=el.dataset.wz,v=d[k];
+    if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else if(v!=null)el.value=v;
+    el.addEventListener(el.tagName==='SELECT'||el.type==='checkbox'||el.type==='radio'?'change':'input',()=>{
+      d[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:+el.value):el.value;
+      if(s.chg)s.chg(d,k);wzCheck()});
+  });
+  $('wzBody').querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>wzCapture(b.dataset.cap,s.demo&&s.demo(d,b.dataset.cap)));
+  $('wzBody').querySelectorAll('[data-act=cal]').forEach(b=>b.onclick=()=>startDefault());
+  if(s.on)s.on(d);
+  $('wzNext').textContent=wz.i===L.length-1?(s.done||'Finish'):'Next';wzCheck();
+  $('wzBody').scrollTop=0;
+}
+function wzOpen(kind){
+  if(!arOn)arEnter();
+  wz=kind==='setup'?{kind,title:'Setup wizard',i:0,steps:wzSetupSteps(),d:{sep:arS.sep,h:arS.h||2,src:arS.src||'lpd',off:arCut().off&&+arCut().off.r>0?+arCut().off.r:null,offd:(arCut().off&&arCut().off.dir)||'to'}}
+    :{kind,title:'Reference antenna calibration',i:0,steps:wzRefSteps(),d:{m:'sub',nm:'',desc:'',kg:2.15,kref:'',sep2:arS.sep,sep3:arS.sep,na:'',nb:'',nc:'',smooth:true,use:true,saveB:false,saveC:false,cap:{}}};
+  wzShow();$('wzDlg').showModal();
+}
+$('wzBack').onclick=()=>{if(!wz)return;wz.i--;wzShow()};
+$('wzNext').onclick=async()=>{
+  if(!wz)return;const L=wzList(),s=L[wz.i];
+  if(s.next&&s.next(wz.d)===false)return;
+  if(wz.i<L.length-1){wz.i++;wzShow();return}
+  if(s.finish){$('wzNext').disabled=true;const r=await s.finish(wz.d);if(r===false){wzCheck();return}}
+  $('wzDlg').close();
+};
+$('wzClose').onclick=()=>$('wzDlg').close();
+$('wzDlg').addEventListener('close',()=>{wz=null;if(arOn)render()});
+$('arWzSet').onclick=()=>wzOpen('setup');
+$('arWzRef').onclick=()=>wzOpen('ref');
+
+// one capture for the reference wizard: the average of a few sweeps of (calibrated) S21
+async function wzCapture(key,demo){
+  if(!wz||wzBusy)return;const d=wz.d,out=$('wzr_'+key);
+  wzBusy=true;wzCheck();const wasLive=!!timer;setAuto(false);if(out)out.textContent='Measuring…';
+  try{
+    while(busy)await wait(30);
+    wzDemo=demo||null;const N=Math.max(2,+arS.setup.avg||1),acc=[];
+    for(let k=0;k<N;k++){const s0=seq;await runSweep();if(seq===s0)throw new Error('no data from the NanoVNA ('+$('status').textContent.trim()+')');acc.push(sw.t.map(c=>[c[0],c[1]]))}
+    const f=sw.f.map(Math.round),t=f.map((_,i)=>{let a=0,b=0;acc.forEach(r=>{a+=r[i][0];b+=r[i][1]});return [a/N,b/N]});
+    const first=Object.values(d.cap)[0];
+    if(first&&(first.f.length!==f.length||Math.abs(first.f[0]-f[0])>2||Math.abs(first.f[f.length-1]-f[f.length-1])>2)){d.cap={};throw new Error('the sweep changed since the earlier captures, so they were cleared: go back and capture them again')}
+    d.cap[key]={f,t};
+    const i=Math.floor(f.length/2);if(out)out.textContent='Captured: '+dBc(t[i]).toFixed(2)+' dB at '+(f[i]/1e6).toFixed(3)+' MHz.';
+  }catch(e){if(out)out.textContent='';$('wzMsg').textContent='Capture failed: '+e.message}
+  wzDemo=null;wzBusy=false;if(wasLive&&arS.setup.live)setAuto(true);wzCheck();render();
+}
+
+// ---- diagrams (SVG, drawn in the theme's colours)
+const WF={
+  svg:(h,b)=>`<svg class="wzfig" viewBox="0 0 640 ${h}" role="img" aria-hidden="true"><defs><marker id="wzA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--t2)"/></marker></defs>${b}</svg>`,
+  t:(x,y,s,c,a)=>`<text x="${x}" y="${y}"${c?` class="${c}"`:''} text-anchor="${a||'middle'}">${s}</text>`,
+  l:(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c||'ln'}"/>`,
+  p:(d,c)=>`<path d="${d}" class="${c||'ln'}"/>`,
+  dim:(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hl" marker-start="url(#wzA)" marker-end="url(#wzA)"/>`,
+  arr:(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c||'hl'}" marker-end="url(#wzA)"/>`,
+  tri:(x,top,g)=>WF.p(`M${x},${top}L${x-34},${g}M${x},${top}L${x+34},${g}M${x},${top}L${x+7},${g}`)+WF.l(x-14,top+42,x+14,top+42,'th'),
+  lpd:(x,y,dir)=>{let s=WF.l(x-38,y,x+38,y);for(let i=0;i<6;i++){const xi=x-dir*32+dir*12.5*i,h=26-4*i;s+=WF.l(xi,y-h,xi,y+h)}return s},   // side view, beam towards dir
+  dip:(x,y)=>WF.l(x,y-38,x,y-4)+WF.l(x,y+4,x,y+38)+`<circle cx="${x}" cy="${y}" r="3" class="hlf"/>`,
+  aut:(x,y)=>`<rect x="${x-10}" y="${y-34}" width="20" height="44" rx="3" class="box"/>`+WF.p(`M${x-10},${y-26}L${x+10},${y-14}M${x-10},${y-14}L${x+10},${y-2}M${x-10},${y-2}L${x+10},${y+10}`,'th'),
+  tt:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="28" ry="6" class="box"/>`,
+  gnd:(y)=>WF.l(16,y,624,y,'gnd'),
+  // a side view of the range: o.l / o.r = {ant:'lpdR'|'lpdL'|'dip'|'aut', lab, tt}
+  side:(o)=>{
+    const G=246,top=128,y=104,xl=150,xr=490,A=(k,x,tt)=>k==='lpdR'?WF.lpd(x,y,1):k==='lpdL'?WF.lpd(x,y,-1):k==='dip'?(tt?WF.tt(x,top-6):'')+WF.dip(x,y-4):(WF.tt(x,top-6)+WF.aut(x,y+6));
+    let b=WF.gnd(G)+WF.tri(xl,top,G)+WF.tri(xr,top,G)+WF.l(xl,top,xl,y+4)+WF.l(xr,top,xr,top-6);
+    b+=A(o.l.ant,xl,o.l.tt)+A(o.r.ant,xr,o.r.tt)+WF.t(xl,40,o.l.lab,'h')+(o.l.sub?WF.t(xl,57,o.l.sub,'m'):'')+WF.t(xr,40,o.r.lab,'h')+(o.r.sub?WF.t(xr,57,o.r.sub,'m'):'');
+    b+=WF.dim(xl,206,xr,206)+WF.t((xl+xr)/2,198,o.dim,'h');
+    if(o.refl)b+=WF.p(`M${xl+40},${y+6}L${(xl+xr)/2},${G}L${xr-30},${y+6}`,'th dash')+WF.t((xl+xr)/2+18,G-8,'ground reflection','m','start');
+    return b;
+  }
+};
+const wzLam=()=>arLam(),wzFix=(v,n)=>+(+v).toFixed(n==null?2:n);
+function figSite(R){const l=wzLam();return WF.svg(268,
+  `<ellipse cx="320" cy="130" rx="300" ry="104" class="ok dash"/>`+WF.t(320,56,'keep this area clear: no metal, cars, fences, wires or people','m')+
+  WF.lpd(175,128,1)+`<circle cx="175" cy="128" r="5" class="hlf"/>`+WF.t(175,90,'Source antenna (CH0)','h')+
+  `<circle cx="465" cy="128" r="32" class="box"/>`+[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>{const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return WF.l(465-26*c,128-26*s,465-32*c,128-32*s,'th')}).join('')+`<circle cx="465" cy="128" r="5" class="hlf"/>`+WF.t(422,123,'0°','m','end')+WF.t(465,84,'Turntable (CH1)','h')+
+  WF.l(215,128,430,128,'th dash')+WF.dim(175,178,465,178)+WF.t(320,201,'separation R = '+R+' m'+(R/l<2?' (2 λ = '+wzFix(2*l,1)+' m is better)':''),'h')+WF.t(320,258,'measured from the source’s centre to the turntable’s rotation axis','m'))}
+function figSide(){return WF.svg(270,WF.side({l:{ant:'lpdR',lab:'Source antenna',sub:'beam pointing at the turntable'},r:{ant:'aut',lab:'Antenna under test',sub:'on the turntable'},dim:'separation R',refl:true})+
+  WF.dim(70,246,70,108)+WF.t(60,170,'h ≥ 2 m','h','end')+WF.dim(580,246,580,108)+WF.t(590,170,'same h','h','start')+WF.l(196,104,470,104,'hl')+WF.t(334,96,'direct path: clear line of sight','m'))}
+function figSource(){return WF.svg(254,
+  WF.l(80,128,250,128)+`<circle cx="165" cy="128" r="7" class="box"/>`+WF.t(165,200,'Source horizontal','h')+WF.t(165,218,'elements level','m')+
+  WF.l(470,48,470,208)+`<circle cx="470" cy="128" r="7" class="box"/>`+WF.t(560,120,'Source vertical','h')+WF.t(560,138,'elements upright','m')+
+  `<path d="M262,112 Q330,30 400,100" class="hl" marker-end="url(#wzA)"/>`+WF.t(330,30,'always turn it the same way','h')+WF.t(330,48,'(e.g. clockwise, seen from behind the source)','m')+WF.t(320,244,'seen from behind the source, looking along its beam towards the turntable','m'))}
+function figTurntable(){const cx=320,cy=162,r=88,P=(a,rr)=>[cx+rr*Math.sin(a*Math.PI/180),cy-rr*Math.cos(a*Math.PI/180)];
+  let b=`<circle cx="${cx}" cy="${cy}" r="${r}" class="box"/>`;
+  for(let a=0;a<360;a+=15){const [x1,y1]=P(a,r),[x2,y2]=P(a,a%90?r-7:r-14);b+=WF.l(x1,y1,x2,y2,'th')}
+  [[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']].forEach(([a,s])=>{const [x,y]=P(a,r-26);b+=WF.t(x,y+5,s,'m')});
+  b+=WF.arr(cx,cy-r-4,cx,14)+WF.t(cx+10,24,'towards the source: 0°','h','start');
+  b+=`<rect x="${cx-36}" y="${cy-7}" width="72" height="14" rx="4" class="box"/>`+`<circle cx="${cx}" cy="${cy}" r="5" class="hlf"/>`;
+  b+=WF.l(cx+6,cy+5,cx+146,cy+56,'th')+WF.t(cx+150,cy+56,'rotation axis through','h','start')+WF.t(cx+150,cy+73,'the antenna’s centre','h','start');
+  const [ax,ay]=P(35,r+16),[bx,by]=P(75,r+16);b+=`<path d="M${ax},${ay} A${r+16},${r+16} 0 0 1 ${bx},${by}" class="hl" marker-end="url(#wzA)"/>`+WF.t(bx+14,by-30,'angles increase clockwise,','m','start')+WF.t(bx+14,by-14,'seen from above','m','start');
+  b+=WF.t(cx-110,cy-60,'antenna (from above)','m','end')+WF.l(cx-106,cy-56,cx-30,cy-8,'th');
+  return WF.svg(268,b)}
+function figCables(){let b=WF.gnd(246)+WF.tri(120,126,246)+WF.l(120,126,120,108)+WF.lpd(120,96,1)+WF.tri(520,126,246)+WF.l(520,126,520,120)+WF.tt(520,118)+WF.aut(520,98);
+  b+=`<rect x="258" y="206" width="124" height="40" rx="5" class="box"/>`+WF.t(320,231,'NanoVNA')+`<circle cx="282" cy="206" r="4" class="hlf"/><circle cx="358" cy="206" r="4" class="hlf"/>`+WF.t(282,198,'CH0','m')+WF.t(358,198,'CH1','m');
+  b+=WF.p('M282,206 C262,160 170,200 132,150 L124,120');   // to the source
+  b+=WF.p('M520,108 L520,246 L420,246 Q365,246 358,210');   // down the axis to CH1
+  b+=`<rect x="114" y="112" width="18" height="10" rx="2" class="hl"/><rect x="511" y="112" width="18" height="10" rx="2" class="hl" transform="translate(0,-2)"/>`;
+  b+=WF.t(320,40,'ferrite chokes right at both feed points','h')+WF.l(250,46,136,110,'th dash')+WF.l(390,46,510,106,'th dash');
+  b+=WF.t(558,176,'down the axis,','m','start')+WF.t(558,192,'slack below','m','start')+WF.t(208,160,'CH0 → source','m')+WF.t(440,236,'CH1 → turntable','m');
+  b+=WF.t(320,264,'tape or weigh the cables down, away from the line of sight, and don’t move them between captures','m');
+  return WF.svg(272,b)}
+function figCal(){let b=WF.l(40,64,248,64)+`<rect x="248" y="56" width="22" height="16" rx="3" class="box"/>`+WF.t(150,44,'CH0 cable end (at the source)','m');
+  b+=WF.l(600,64,392,64)+`<rect x="370" y="56" width="22" height="16" rx="3" class="box"/>`+WF.t(490,44,'CH1 cable end (at the turntable)','m');
+  [['Open',70],['Short',150],['Load',230]].forEach(([n,x])=>{b+=`<rect x="${x-32}" y="108" width="64" height="30" rx="6" class="box"/>`+WF.t(x,128,n)});
+  b+=WF.t(150,166,'1–3: each fitted to the CH0 end in turn','h');
+  b+=WF.l(400,123,468,123)+`<rect x="468" y="113" width="34" height="20" rx="4" class="hl"/>`+WF.l(502,123,580,123)+WF.t(490,166,'4: Through: join both ends with a barrel','h');
+  b+=WF.t(320,212,'Use the same cables, connectors and adapters you will measure with.','m');
+  return WF.svg(230,b)}
+function figPair(l,r,dim){return WF.svg(258,WF.side({l,r,dim,refl:true}))}
+function figThree(cur,d){const nm={a:d.na||'A',b:d.nb||'B',c:d.nc||'C'};
+  return WF.svg(286,WF.side({l:{ant:cur[0]==='a'?'lpdR':'dip',lab:nm[cur[0]]+' (CH0)',sub:'source position'},r:{ant:cur[1]==='a'?'lpdL':'dip',lab:nm[cur[1]]+' (CH1)',sub:'receive position',tt:true},dim:'the same distance d for every pair',refl:false})+
+    ['ab','ac','bc'].map((k,i)=>WF.t(200+i*120,278,nm[k[0]]+' ↔ '+nm[k[1]],k===cur?'h':'m')).join(''))}
+
+// ---- setup wizard
+function wzSetupSteps(){
+  const lam=()=>wzLam(),R=d=>+d.sep||arS.sep;
+  return [
+    {t:'Choose the site',html:d=>figSite(R(d))+`<ul>
+      <li>Pick open, level ground. Keep metal (cars, fences, sheds, overhead wires) and people well away from both antennas and the space between them.</li>
+      <li>Leave as much separation as the field and the cables allow: at ${wzFix(arS.setup.c,1)} MHz, λ = ${wzFix(lam())} m, so <span class="key">2 λ = ${wzFix(2*lam(),1)} m</span> or more is best. 3 m still works for comparing patterns, but nulls look shallower than they are.</li></ul>
+      <label>Separation R (m)<input type="number" min="0.5" step="any" data-wz="sep"></label><span class="status" id="wzSepTxt"></span>`,
+      chg:d=>{$('wzSepTxt').textContent=+d.sep>0?wzFix(+d.sep/lam())+' λ':''},on:d=>{$('wzSepTxt').textContent=wzFix(R(d)/lam())+' λ'},
+      ok:d=>+d.sep>0,next:d=>{arS.sep=+d.sep;arSave()}},
+    {t:'Tripods and height',html:d=>figSide()+`<ul>
+      <li><span class="key">Both antennas at the same height, as high as you can</span> (2 m tripods or higher). At VHF the reflection off the ground is the largest error, and height reduces it.</li>
+      <li>Point the source’s beam (for an LPD, its short-element end) straight at the turntable, with a clear line of sight between them.</li>
+      <li>Level both tripods, and weigh them down if it’s windy.</li></ul>
+      <label>Height of both antennas (m)<input type="number" min="0.3" step="any" data-wz="h"></label><p class="status" id="wzRefl"></p>`,
+      chg:d=>wzRefl(d),on:d=>wzRefl(d),ok:d=>+d.h>0,next:d=>{arS.h=+d.h;arSave()}},
+    {t:'The source antenna',html:d=>figSource()+`
+      <label class="wzopt"><input type="radio" name="wzsrc" value="lpd" data-wz="src"><span><b>LPD (recommended)</b><small>Being directive, it lights up less of the ground and the surroundings.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzsrc" value="dip" data-wz="src"><span><b>Dipole</b><small>Set each arm to about ${wzFix(.95*lam()/4*100,0)} cm from the feed point for ${wzFix(arS.setup.c,1)} MHz (0.95 × λ/4), then check in VNA mode that its S11 dip is there.</small></span></label>
+      <ul><li>Turn the source about its own beam axis to change polarisation: it keeps pointing at the turntable.</li>
+      <li><span class="key">Always turn it the same way</span> between horizontal and vertical: that decides whether results read RHCP or LHCP. Mark both positions on the mount so you can repeat them exactly.</li></ul>`,
+      next:d=>{arS.src=d.src;arSave()}},
+    {t:'Turntable and the antenna under test',html:d=>figTurntable()+`<ul>
+      <li>Fix the protractor flat and level on the tripod with <span class="key">0° pointing at the source</span>, and put a pointer on the antenna mount (or the other way round).</li>
+      <li>Angles increase clockwise seen from above, like Fathom’s polar plot.</li>
+      <li><b>Azimuth cut:</b> the antenna upright, as it is used. <b>Elevation cut:</b> the antenna on its side, with its top (a QFH’s axis) pointing at the source at 0°.</li>
+      <li>Put the antenna’s centre on the rotation axis. If the mount doesn’t allow that, enter the offset for this cut (“${wzE(arCut().name)}”), and Fathom corrects for it.</li></ul>
+      <label>Centre offset (cm)<input type="number" min="0" step="any" placeholder="0" data-wz="off"></label><label>Offset direction at 0°<select data-wz="offd"><option value="to">Towards the source</option><option value="away">Away from the source</option><option value="right">To the right (facing the source)</option><option value="left">To the left (facing the source)</option></select></label>`,
+      next:d=>{arCut().off={r:Math.max(0,+d.off||0),dir:d.offd||'to'};arSave()}},
+    {t:'Cables and chokes',html:d=>figCables()+`<ul>
+      <li>CH0 to the source antenna, CH1 to the antenna under test.</li>
+      <li><span class="key">Clip ferrite chokes right at both feed points</span> (or coil a few turns of cable there). Without them, current on the outside of the cable radiates and distorts the pattern.</li>
+      <li>Run the turntable cable straight down along the rotation axis, with slack at the bottom, so turning doesn’t drag it.</li>
+      <li>Tape or weigh the cables down, away from the line of sight. If they move between captures the phase changes, which spoils circular-polarisation results.</li></ul>`},
+    {t:'Calibrate the cables',html:d=>figCal()+`<p>The bench calibration assumes short leads at the instrument. On the range, calibrate at the far ends of the long cables, so their loss and delay are taken out. Fathom keeps this as a separate <b>antenna range default</b>, and loads it whenever you open the range.</p>
+      <ul><li>Optional for relative patterns.</li><li>Needed for absolute gain with a reference antenna as the source, and for calibrating a reference antenna with two or three antennas.</li></ul>
+      <p class="status"><b>Now:</b> <span id="wzCal"></span></p><div class="wzcap"><button data-act="cal">Calibrate range cables…</button></div>`,
+      on:()=>{$('wzCal').textContent=arCalTxt()}},
+    {t:'Check your setup',done:'My setup matches',html:d=>`<p>Tick each one once it’s true. The wizard closes when everything matches.</p>`+[
+      ['c1','The area around and between the antennas is clear, and the separation ('+arS.sep+' m) is entered.'],
+      ['c2','Both antennas are at the same height, as high as possible, with the source pointing at the turntable.'],
+      ['c3','The source can be turned between horizontal and vertical the same way every time.'],
+      ['c4','The turntable reads 0° with the antenna facing the source, and its centre is on the rotation axis (or the offset is entered).'],
+      ['c5','Ferrite chokes are at both feed points, and the cables are routed away from the antennas and tied down.'],
+      ['c6','The NanoVNA is connected: CH0 to the source, CH1 to the antenna under test.']].map(([k,s])=>`<label class="wzchk"><input type="checkbox" data-wz="${k}"><span>${wzE(s)}</span></label>`).join(''),
+      ok:d=>['c1','c2','c3','c4','c5','c6'].every(k=>d[k]),
+      finish:d=>{arS.setupOK=new Date().toISOString();arMsg='Setup confirmed. Choose a cut (Cut key) and start capturing'+(arS.gref?'.':', or calibrate a reference antenna first for absolute gain.');arSave();render()}}
+  ];
+}
+function wzRefl(d){const h=+d.h,R=+d.sep||arS.sep,l=wzLam();if(!(h>0)){$('wzRefl').textContent='';return}
+  const dp=Math.sqrt(R*R+4*h*h)-R;$('wzRefl').textContent='The ground-reflected path is '+wzFix(dp)+' m ('+wzFix(dp/l)+' λ) longer than the direct one. '+(h<2?'Higher would help.':'That’s a good height for this separation.')}
+
+// ---- reference antenna calibration wizard
+const WZM={sub:'Substitution against an antenna of known gain',two:'Two identical antennas',three:'Three antennas'};
+function wzRangeWarn(){return arCalRangeOK()?'<p class="status">Range cables calibrated: '+wzE(arCalTxt())+'</p>':'<p class="key">The range cables are not calibrated with a Through for these frequencies, so their loss would count against the antennas. Calibrate them first.</p><div class="wzcap"><button data-act="cal">Calibrate range cables…</button></div>'}
+function wzCapBtn(k,lab){return `<div class="wzcap"><button class="go" data-cap="${k}">${lab}</button><span class="status" id="wzr_${k}"></span></div><p class="status" id="wzLive"></p>`}
+function wzCapShow(d,k){const c=d.cap[k],o=$('wzr_'+k);if(c&&o){const i=Math.floor(c.f.length/2);o.textContent='Captured: '+dBc(c.t[i]).toFixed(2)+' dB at '+(c.f[i]/1e6).toFixed(3)+' MHz. Capture again to replace it.'}}
+function wzResult(d){
+  const c=d.cap,dB=z=>20*Math.log10(Math.max(1e-12,Math.hypot(z[0],z[1])));let f,A,B,Cc;
+  if(d.m==='sub'){if(!c.k||!c.u)return null;f=c.u.f;const kr=d.kref?arLib().find(r=>r.id===d.kref):null;
+    A=f.map((x,i)=>{const gk=kr?arRefAt(kr,x):+d.kg;return gk==null?NaN:gk+dB(c.u.t[i])-dB(c.k.t[i])})}
+  else if(d.m==='two'){if(!c.p)return null;f=c.p.f;const D=+d.sep2||arS.sep;A=f.map((x,i)=>(dB(c.p.t[i])+fspl(x,D))/2)}
+  else{if(!c.ab||!c.ac||!c.bc)return null;f=c.ab.f;const D=+d.sep3||arS.sep,P=k=>f.map((x,i)=>dB(c[k].t[i])+fspl(x,D)),ab=P('ab'),ac=P('ac'),bc=P('bc');
+    A=f.map((_,i)=>(ab[i]+ac[i]-bc[i])/2);B=f.map((_,i)=>(ab[i]+bc[i]-ac[i])/2);Cc=f.map((_,i)=>(ac[i]+bc[i]-ab[i])/2)}
+  const sm=a=>{if(!a||!d.smooth)return a;const w=Math.max(1,Math.round(a.length/25));return a.map((_,i)=>{let s=0,n=0;for(let j=i-w;j<=i+w;j++)if(j>=0&&j<a.length&&isFinite(a[j])){s+=a[j];n++}return n?s/n:NaN})};
+  return {f,A:sm(A),B:sm(B),C:sm(Cc)};
+}
+function wzPlotDraw(res,d){
+  const cv=$('wzPlot');if(!cv||!res)return;const {x,w,h}=setup(cv),L=44,R=12,T=12,B=24,f=res.f,ser=[['A',res.A,'--t1'],['B',res.B,'--t2'],['C',res.C,'--t3']].filter(s=>s[1]);
+  const all=ser.flatMap(s=>s[1]).filter(isFinite);if(!all.length)return;let lo=Math.floor(Math.min(...all)-1),hi=Math.ceil(Math.max(...all)+1);if(hi-lo<4){lo-=2;hi+=2}
+  const px=i=>L+(w-L-R)*i/Math.max(1,f.length-1),py=v=>T+(h-T-B)*(hi-v)/(hi-lo);
+  x.clearRect(0,0,w,h);x.font='11px "Schibsted Grotesk",sans-serif';x.strokeStyle=css('--grid');x.fillStyle=css('--mute');x.lineWidth=1;x.textAlign='right';
+  const st=hi-lo>12?5:hi-lo>6?2:1;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillText(v+' dBi',L-4,y+4)}
+  x.textAlign='center';[0,.25,.5,.75,1].forEach(u=>{const i=Math.round(u*(f.length-1));x.fillText((f[i]/1e6).toFixed(2),px(i),h-7)});
+  ser.forEach(([n,a,col])=>{x.strokeStyle=css(col)||css('--t1');x.lineWidth=2;x.beginPath();let on=false;a.forEach((v,i)=>{if(!isFinite(v)){on=false;return}on?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v));on=true});x.stroke()});
+  x.textAlign='left';let lx=L+6;ser.forEach(([n,a,col])=>{const nm=n==='A'?(d.nm||'antenna'):n==='B'?(d.nb||'B'):(d.nc||'C');x.fillStyle=css(col)||css('--t1');x.fillRect(lx,T+2,12,3);x.fillStyle=css('--ink');x.fillText(nm,lx+16,T+7);lx+=x.measureText(nm).width+34});
+}
+function wzStats(a,f){const ok=a.filter(isFinite);if(!ok.length)return 'no result';const i=Math.floor(a.length/2),mn=Math.min(...ok),mx=Math.max(...ok);return (isFinite(a[i])?(a[i]>=0?'+':'')+a[i].toFixed(2)+' dBi at '+(f[i]/1e6).toFixed(3)+' MHz':'')+' (range '+mn.toFixed(1)+' to '+mx.toFixed(1)+' dBi across the band)'}
+function wzRefSteps(){
+  const band=()=>fmtF(+$('start').value*1e6)+' to '+fmtF(+$('stop').value*1e6)+', '+$('pts').value+' points';
+  return [
+    {t:'Choose a method',html:d=>`<p>Pick how to find the gain of the antenna you want to use as a reference. Every method measures across this session’s frequencies (<b>${wzE(band())}</b>); change them under Setup first if needed.</p>
+      <label class="wzopt"><input type="radio" name="wzm" value="sub" data-wz="m"><span><b>${WZM.sub}</b> (recommended for your dipole)<small>A resonant half-wave dipole has a gain of about 2.15 dBi. Measure it, then the antenna to calibrate in exactly the same place. No cable calibration needed, because the cables and the range cancel out. Typically within about ±1 dB.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzm" value="two" data-wz="m"><span><b>${WZM.two}</b><small>If you have two of the same antenna, face them at each other; each has half the measured total. Needs the range cables calibrated (with the Through) and the distance measured carefully.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzm" value="three" data-wz="m"><span><b>${WZM.three}</b><small>No known antenna needed: measure each pair of three antennas with the same polarisation (e.g. the LPD, the dipole and a second dipole) and solve for all three gains. Needs the range cables calibrated.</small></span></label>
+      <p class="status">All three assume free space. The ground reflection and a short range (${arS.sep} m = ${wzFix(arS.sep/wzLam(),1)} λ) both add error, so mount the antennas high and keep the geometry identical between captures.</p>`},
+    {t:'Name the antenna',html:d=>`<label>Antenna to calibrate<input type="text" data-wz="nm" placeholder="e.g. Small LPD"></label>
+      <label style="display:flex;width:100%">Notes (saved in the file)<input type="text" data-wz="desc" placeholder="e.g. LPD on 2 m tripods, 3 m apart, open field, horizontal"></label>
+      ${d.m==='three'?'<label>Second antenna (B)<input type="text" data-wz="nb" placeholder="e.g. Dipole"></label><label>Third antenna (C)<input type="text" data-wz="nc" placeholder="e.g. Dipole 2"></label>':''}
+      <p class="status">It will cover ${wzE(band())}, averaging ${Math.max(2,+arS.setup.avg||1)} sweeps per capture.</p>`,
+      ok:d=>!!(d.nm&&d.nm.trim())&&(d.m!=='three'||!!(d.nb&&d.nb.trim()&&d.nc&&d.nc.trim())),next:d=>{d.na=d.nm}},
+    // substitution
+    {when:d=>d.m==='sub',t:'Measure the known antenna',demo:()=>['src','dipole'],html:d=>figPair({ant:'lpdR',lab:'Range source (CH0)',sub:'stays put'},{ant:'dip',lab:'Known antenna (CH1)',sub:'where the test antenna goes',tt:true},'the usual separation')+`
+      <label>Known antenna’s gain<select data-wz="kref"><option value="">A fixed value, entered here</option>${arLib().map(r=>`<option value="${r.id}">${wzE(r.name)} · ${wzE(arRefRange(r))}</option>`).join('')}</select></label>
+      <label>Gain (dBi)<input type="number" step="any" data-wz="kg"></label>
+      <p class="status">For a half-wave dipole use 2.15 dBi, with each arm about ${wzFix(.95*wzLam()/4*100,0)} cm from the feed point at ${wzFix(arS.setup.c,1)} MHz (check its S11 dip in VNA mode).</p>
+      <ul><li>Mount the known antenna where the antenna under test normally goes, at the same height, facing the source and matching its polarisation.</li><li>Don’t move the source or the cables from now on.</li></ul>${wzCapBtn('k','Capture the known antenna')}`,
+      on:d=>wzCapShow(d,'k'),ok:d=>!!d.cap.k&&(!!d.kref||isFinite(+d.kg))},
+    {when:d=>d.m==='sub',t:'Swap in the antenna to calibrate',demo:()=>['src','lpd'],html:d=>figPair({ant:'lpdR',lab:'Range source (CH0)',sub:'unchanged'},{ant:'lpdL',lab:wzE(d.nm||'Antenna')+' (CH1)',sub:'exactly the same place',tt:true},'the same separation')+`
+      <ul><li>Put <b>${wzE(d.nm)}</b> in exactly the same place and at the same height, its main beam pointing at the source, with the same polarisation.</li><li>Use the same cable and connector.</li></ul>${wzCapBtn('u','Capture '+wzE(d.nm))}`,
+      on:d=>wzCapShow(d,'u'),ok:d=>!!d.cap.u},
+    // two identical antennas
+    {when:d=>d.m==='two',t:'Measure the pair',demo:d=>['lpd','lpd',+d.sep2||arS.sep],html:d=>figPair({ant:'lpdR',lab:wzE(d.nm||'Antenna')+' 1 (CH0)',sub:'source position'},{ant:'lpdL',lab:wzE(d.nm||'Antenna')+' 2 (CH1)',sub:'receive position'},'distance d between their centres')+`
+      <ul><li>Face the two antennas at each other at the same height, with the same polarisation.</li><li>Measure <span class="key">d between their centres</span> carefully (for an LPD, roughly the middle of the boom): a 10% error in d gives about 0.4 dB.</li></ul>
+      <label>Distance d (m)<input type="number" min="0.3" step="any" data-wz="sep2"></label>${wzRangeWarn()}${wzCapBtn('p','Capture the pair')}`,
+      on:d=>wzCapShow(d,'p'),ok:d=>!!d.cap.p&&+d.sep2>0},
+    // three antennas
+    ...[['ab','first'],['ac','second'],['bc','third']].map(([k,ord])=>({when:d=>d.m==='three',t:'Measure the '+ord+' pair',demo:d=>[{a:'lpd',b:'dipole',c:'dip2'}[k[0]],{a:'lpd',b:'dipole',c:'dip2'}[k[1]],+d.sep3||arS.sep],
+      html:d=>{const nm={a:d.nm||'A',b:d.nb||'B',c:d.nc||'C'};return figThree(k,d)+`<ul><li><b>${wzE(nm[k[0]])}</b> on the source mast (CH0), <b>${wzE(nm[k[1]])}</b> on the receive mast (CH1), at the same height, facing each other with the same polarisation.</li>
+        <li>Keep the <span class="key">same distance d</span> for all three pairs, measured between the antennas’ centres.</li></ul>
+        ${k==='ab'?'<label>Distance d (m)<input type="number" min="0.3" step="any" data-wz="sep3"></label>'+wzRangeWarn():''}${wzCapBtn(k,'Capture '+wzE(nm[k[0]])+' ↔ '+wzE(nm[k[1]]))}`},
+      on:d=>wzCapShow(d,k),ok:d=>!!d.cap[k]&&+d.sep3>0})),
+    {t:'Result',done:'Save reference',html:d=>{const r=wzResult(d);if(!r)return '<p>Some captures are missing: go back and capture them.</p>';
+      return `<canvas id="wzPlot" aria-label="Gain against frequency"></canvas>
+        <p><b>${wzE(d.nm)}</b>: <span id="wzSA">${wzStats(r.A,r.f)}</span></p>
+        ${d.m==='three'?`<p class="status">${wzE(d.nb)}: <span id="wzSB">${wzStats(r.B,r.f)}</span><br>${wzE(d.nc)}: <span id="wzSC">${wzStats(r.C,r.f)}</span></p>
+        <label class="wzchk"><input type="checkbox" data-wz="saveB"><span>Also save ${wzE(d.nb)} as a reference</span></label><label class="wzchk"><input type="checkbox" data-wz="saveC"><span>Also save ${wzE(d.nc)} as a reference</span></label>`:''}
+        <label class="wzchk"><input type="checkbox" data-wz="smooth"><span>Smooth across frequency (evens out ripple from reflections)</span></label>
+        <label class="wzchk"><input type="checkbox" data-wz="use"><span>Use ${wzE(d.nm)} as the gain reference now (as the source antenna)</span></label>
+        <p class="status">Saving puts the file where calibration files are saved, and adds it to the Gain reference list under Setup.</p>`},
+      on:d=>{wzPlotDraw(wzResult(d),d)},
+      chg:(d,k)=>{if(k==='smooth'){const r=wzResult(d);wzPlotDraw(r,d);$('wzSA').textContent=wzStats(r.A,r.f);if($('wzSB')){$('wzSB').textContent=wzStats(r.B,r.f);$('wzSC').textContent=wzStats(r.C,r.f)}}},
+      ok:d=>{const r=wzResult(d);return !!r&&r.A.some(isFinite)},
+      finish:async d=>{
+        const r=wzResult(d),now=new Date().toISOString(),kr=d.kref?arLib().find(x=>x.id===d.kref):null;
+        const how={sub:'Substitution against '+(kr?kr.name:'an antenna of '+d.kg+' dBi'),two:'Two identical antennas, '+d.sep2+' m apart',three:'Three antennas ('+[d.nm,d.nb,d.nc].join(', ')+'), '+d.sep3+' m apart'}[d.m];
+        const mk=(name,g)=>({fathom:'antenna-reference',v:1,id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name.trim(),description:(d.desc||'').trim(),method:how,
+          created:now,separation_m:d.m==='two'?+d.sep2:d.m==='three'?+d.sep3:+arS.sep,height_m:arS.h||null,smoothed:!!d.smooth,device:$('status').textContent.trim(),calibration:cal?cal.name||'unnamed':null,unit:'dBi',f:r.f.slice(),g:g.map(v=>isFinite(v)?+v.toFixed(3):null)});
+        const refs=[mk(d.nm,r.A)];if(d.m==='three'){if(d.saveB)refs.push(mk(d.nb,r.B));if(d.saveC)refs.push(mk(d.nc,r.C))}
+        refs.forEach(x=>{x.f=x.f.filter((_,i)=>x.g[i]!=null);x.g=x.g.filter(v=>v!=null)});
+        let stored=true;for(const x of refs){if(!arLibAdd(x))stored=false;await saveFile('fathom-antenna-ref-'+x.name.replace(/[^\w.-]+/g,'_')+'-'+now.slice(0,10)+'.json',JSON.stringify(x))}
+        if(d.use)arS.gref=Object.assign({},refs[0],{mode:'src'});
+        arMsg='Saved '+refs.map(x=>'“'+x.name+'”').join(', ')+(stored?' and added to the Gain reference list (Setup)':' (this browser’s storage is full, so it is only in the file)')+'.'+(d.use?' “'+refs[0].name+'” is now the gain reference: mount it as the source antenna.':'');
+        arSave();render();
+      }}
+  ];
+}
+
 // -- demo: a QFH-like antenna (RHCP, strongest along its axis, more linear towards the horizon) at 137.9 MHz, 3 m away
+const AR_DQFH=4;   // demo: the QFH's peak gain (dBic); the range source is the demo LPD
+const wzDemoG=(k,f)=>{const x=(f-137.9e6)/1e7;const lpd=6.3+.3*Math.sin(2*x);return {src:lpd,dipole:2.15-.25*x*x,lpd,dip2:2.0-.3*x*x}[k]??0};
 function demoRange(f0,f1,n){
-  const out={f:[],g:[],s21:[],t:[]},c=arCut(),G=arGeom(c,arAng),a=G.psi*Math.PI/180;   // what the antenna sees: its true direction to the source
+  const out={f:[],g:[],s21:[],t:[]};
+  if(wzDemo){   // reference wizard: two antennas facing each other (Friis), with a little ground-reflection ripple
+    const D=wzDemo[2]||+arS.sep||3;
+    for(let i=0;i<n;i++){const f=f0+(f1-f0)*i/(n-1),m=10**((wzDemoG(wzDemo[0],f)+wzDemoG(wzDemo[1],f))/20)*C0/(4*Math.PI*f*D)*(1+.08*Math.cos(2*Math.PI*f*2.3/C0)),ph=-2*Math.PI*f*D/C0+(Math.random()-.5)*.01,v=[m*Math.cos(ph),m*Math.sin(ph)];
+      out.f.push(f);out.g.push([0,0]);out.t.push(v);out.s21.push(dBc(v))}
+    return out;
+  }
+  const c=arCut(),G=arGeom(c,arAng),a=G.psi*Math.PI/180;   // what the antenna sees: its true direction to the source
   let R,L,Lph=.7;
   if(c.plane==='el'){R=Math.max(.03,.56+.44*Math.cos(a));L=.05+.2*Math.abs(Math.sin(a))**1.5+.06*(1-Math.cos(a))/2}
   else{R=.42*(1+.12*Math.cos(2*a+.4));L=.2*(1+.35*Math.cos(2*a+1.1));Lph=.7+.5*Math.sin(a)}
   const s=Math.SQRT1_2,Lc=[L*Math.cos(Lph),L*Math.sin(Lph)],H=[(R+Lc[0])*s,Lc[1]*s],V=[Lc[1]*s,(R-Lc[0])*s];
   for(let i=0;i<n;i++){
-    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**(-36/20)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
+    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**((wzDemoG('src',f)+AR_DQFH)/20)*C0/(4*Math.PI*f*G.R)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
     const rg=arPol==='H'||arDemoRef==='H'?[.92,0]:[Math.cos(.17),Math.sin(.17)];   // the demo range treats H and V slightly differently (−0.7 dB, 10°)
-    let z=arDemoRef?[.8,0]:(arPol==='H'?H:V);   // range check: a dipole on the turntable
+    let z=arDemoRef?[10**((2.15-AR_DQFH)/20),0]:(arPol==='H'?H:V);   // range check: a dipole on the turntable
     z=[z[0]*rg[0]-z[1]*rg[1],z[0]*rg[1]+z[1]*rg[0]];
     const e=[Math.cos(ph),Math.sin(ph)],v=[base*(z[0]*e[0]-z[1]*e[1])+(Math.random()-.5)*4e-5,base*(z[0]*e[1]+z[1]*e[0])+(Math.random()-.5)*4e-5];
     out.f.push(f);out.g.push([0,0]);out.t.push(v);out.s21.push(dBc(v));
