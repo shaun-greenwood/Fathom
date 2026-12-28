@@ -529,13 +529,13 @@ body.qon{overflow:hidden}
     <fieldset id="g_arPolG" hidden><legend>Polarisation</legend>
      <div class="seg" role="group" aria-label="Source antenna polarisation"><button data-arpol="H" aria-pressed="true">Source horizontal</button><button data-arpol="V" aria-pressed="false">Source vertical</button></div>
      <p class="status sanote" id="arPolNote">Capture each cut once with the source antenna horizontal and once with it vertical, keeping the cables still. With both, Fathom works out the RHCP and LHCP parts, the axial ratio and the sense.</p>
-     <p class="status sanote"><b>Sense:</b> Fathom’s RHCP and LHCP follow the IEEE convention when you turn the source from horizontal to vertical <b>clockwise, seen from behind the source</b> (looking towards the turntable). With the range check, its dipole decides the sense instead (the source’s turn cancels out), so turn the dipole clockwise too, seen from that same place. The axial ratio is not affected either way. The sense check below confirms it with the dipole alone; tick this if your setup is the other way round:</p>
+     <p class="status sanote"><b>Sense:</b> Fathom’s RHCP and LHCP follow the IEEE convention when you turn the source from horizontal to vertical <b>clockwise, seen from behind the source</b> (looking towards the turntable). With the range check, the antenna used for it decides the sense instead (the source’s turn cancels out), so turn that antenna clockwise too, seen from that same place. The axial ratio is not affected either way. The sense check below confirms it with a linear antenna alone; tick this if your setup is the other way round:</p>
      <label class="qchk" style="flex-basis:100%"><input type="checkbox" id="arSwap"> Swap RHCP and LHCP</label>
-     <p class="status sanote"><b>Range check (optional):</b> put the dipole on the turntable at 0°, matching the source. Capture once with both horizontal and once with both vertical, turning each clockwise from horizontal (seen from behind the source); Fathom then corrects the circular results for the range’s H/V difference.</p>
+     <p class="status sanote"><b>Range check (optional):</b> put a linearly polarised antenna (a dipole is ideal) on the turntable at 0°, matching the source. Capture once with both horizontal and once with both vertical, turning each clockwise from horizontal (seen from behind the source); Fathom then corrects the circular results for the range’s H/V difference.</p>
      <button id="arRefH">Capture H→H reference</button><button id="arRefV">Capture V→V reference</button><button id="arRefClr">Clear range check</button>
      <p class="status sanote" id="arRefTxt"></p>
-     <p class="status sanote"><b>Sense check (optional):</b> put the dipole on the turntable at 0°, tilted 45°. Say which way its top leans, seen from behind the source looking towards the turntable, then capture it with the source horizontal and with it vertical. Fathom works out from the phase whether Swap should be on, without an antenna of known sense.</p>
-     <label style="flex-basis:100%;max-width:none">The dipole’s top leans<select id="arScTilt"><option value="r">to the right (seen from behind the source)</option><option value="l">to the left (seen from behind the source)</option></select></label>
+     <p class="status sanote"><b>Sense check (optional):</b> put a linearly polarised antenna (a dipole is ideal) on the turntable at 0°, tilted 45°. Say which way its top leans, seen from behind the source looking towards the turntable, then capture it with the source horizontal and with it vertical. Fathom works out from the phase whether Swap should be on, without an antenna of known sense.</p>
+     <label style="flex-basis:100%;max-width:none">The antenna’s top leans<select id="arScTilt"><option value="r">to the right (seen from behind the source)</option><option value="l">to the left (seen from behind the source)</option></select></label>
      <button id="arScH">Capture with source H</button><button id="arScV">Capture with source V</button><button id="arScApply" hidden></button>
      <p class="status sanote" id="arScTxt" style="flex-basis:100%"></p>
     </fieldset>
@@ -3226,7 +3226,7 @@ function qInit(){
 var arDemoSc=null,arOn=false,arAng=0,arPol='H',arBusy=false,arOpen=null,arPrev=null,arFi=-1,arUndo=[],arMsg='',arDemoRef=null,arPrevCal=undefined;
 const AR_KEY='fathomAR';
 function arNewCut(name,plane){return {name,plane,start:0,stop:350,step:10,pass:{H:{},V:{}}}}
-function arNew(){return {v:1,name:'Antenna under test',sep:3,created:new Date().toISOString(),setup:{c:137.9,sp:10,n:101,avg:2,floor:-40,live:true},f:null,ref:{H:null,V:null},cuts:[arNewCut('Azimuth','az'),arNewCut('Elevation','el')],cur:0}}
+function arNew(){return {v:1,name:'Antenna under test',sep:3,created:new Date().toISOString(),setup:{c:435,sp:10,n:101,avg:2,floor:-40,live:true,fresh:true},f:null,ref:{H:null,V:null},cuts:[arNewCut('Azimuth','az'),arNewCut('Elevation','el')],cur:0}}
 var arS=(()=>{try{const s=JSON.parse(localStorage.getItem(AR_KEY)||'null');if(s&&s.v===1&&s.cuts&&s.cuts.length)return s}catch(e){}return arNew()})();
 function arSave(){try{localStorage.setItem(AR_KEY,JSON.stringify(arS));return true}catch(e){arMsg='Autosave failed (browser storage is full or blocked): save a session file to keep this work.';return false}}
 const arCut=()=>arS.cuts[Math.min(arS.cur,arS.cuts.length-1)];
@@ -3245,6 +3245,7 @@ function arEnter(){
     arOn=true;document.body.classList.add('ar');
     arPrev={s:$('start').value,e:$('stop').value,pts:$('pts').value,segs:$('segs').value,tr:$('trace').value,demo:qDemo,plots:nPlots};
     setAuto(false);qDemo='ar';$('trace').value='s21';
+    if(arS.setup.fresh&&!arS.f){const a=+arPrev.s,b=+arPrev.e;if(b>a){arS.setup.c=+((a+b)/2).toFixed(6);arS.setup.sp=+(b-a).toFixed(6)}delete arS.setup.fresh;arSave()}   // a new session starts from the VNA's band
     arApplySetup();
     arPrevCal=cal;const rc=defGet('ar');   // the range's own default replaces the bench calibration while the range is open
     if(rc){cal=rc;$('calName').value=rc.name||'';$('calDesc').value=rc.description||'';apply();calUI()}
@@ -3496,17 +3497,17 @@ function arUI(){
   $('arCutSel').innerHTML=arS.cuts.map((k,i)=>`<option value="${i}"${i===arS.cur?' selected':''}>${k.name.replace(/</g,'&lt;')} · ${arCount(k)} captures</option>`).join('');
   put('arCutName',c.name);put('arOffR',c.off&&+c.off.r>0?c.off.r:'');put('arOffD',(c.off&&c.off.dir)||'to');
   {const r=c.off&&+c.off.r>0?c.off.r/100:0,R=+arS.sep||3;$('arOffTxt').textContent=r?'At '+R+' m this offset would cause up to ±'+(10*Math.log10((R+r)/(R-r))).toFixed(2)+' dB and '+(Math.asin(Math.min(1,r/R))*180/Math.PI).toFixed(1)+'° of error; Fathom corrects for it (moving each point to its true angle and level).':'If the antenna’s centre is not on the rotation axis, enter how far off it is and which way it points at 0°: Fathom then corrects each reading for the true distance and direction.'}put('arPlane',c.plane);put('arStart',c.start);put('arStop',c.stop);put('arStep',c.step);
-  $('arCutHint').textContent=c.plane==='el'?'Elevation: lay the antenna on its side on the turntable with its top (for a QFH, its axis) pointing at the source at 0°. Turning it then sweeps from zenith (0°) through the horizon (90°) to nadir (180°).':c.plane==='az'?'Azimuth: stand the antenna as it is used and turn it about its vertical axis. 0° is its front (or a mark you choose) facing the source.':'Any other cut: note how the antenna was mounted in the cut’s name.';
+  $('arCutHint').textContent=c.plane==='el'?'Elevation: turn the antenna onto its side (90° about its main beam direction), so the turntable sweeps what was its vertical plane, and turn the source to match its polarisation. For an antenna that looks straight up, lay it on its side with its top pointing at the source at 0°: turning then sweeps from zenith (0°) through the horizon (90°) to nadir (180°).':c.plane==='az'?'Azimuth: stand the antenna as it is used and turn it about its vertical axis. 0° is its front (or a mark you choose) facing the source.':'Any other cut: note how the antenna was mounted in the cut’s name.';
   S.querySelectorAll('[data-arpol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.arpol===arPol));$('arSwap').checked=!!arS.swap;
   {const k=arSense(),sc=arS.sc;if(sc&&a!==$('arScTilt'))$('arScTilt').value=sc.tilt||'r';
    let t='';$('arScApply').hidden=true;
    if(!sc||(!sc.H&&!sc.V))t='Not done yet.';
    else if(!k)t=(sc.H?'Horizontal':'Vertical')+' captured; now capture with the source '+(sc.H?'vertical':'horizontal')+'.';
    else{t='H and V responses are '+Math.abs(k.dph).toFixed(0)+'° apart in phase and '+Math.abs(k.ddb).toFixed(1)+' dB apart in level'+(k.rc?' (after the range check)':'')+'. ';
-     if(!k.ok)t+='Inconclusive: check the dipole is at 45° (the levels should be within a few dB) and that nothing moved between the two captures.';
+     if(!k.ok)t+='Inconclusive: check the antenna is at 45° (the levels should be within a few dB) and that nothing moved between the two captures.';
      else{t+=k.swap?'Your setup is the opposite way round to Fathom’s convention, so Swap should be on.':'Your setup matches Fathom’s convention, so Swap should be off.';
        if(!!arS.swap===k.swap)t+=' It is.';else{$('arScApply').hidden=false;$('arScApply').textContent=k.swap?'Turn Swap on':'Turn Swap off'}}
-     t+=' This assumes the NanoVNA’s phase falls with frequency through a longer cable (check once in VNA mode); re-check if you change how the source or the range-check dipole is turned.'}
+     t+=' This assumes the NanoVNA’s phase falls with frequency through a longer cable (check once in VNA mode); re-check if you change how the source or the range-check antenna is turned.'}
    $('arScTxt').textContent=t}
   const r=arS.ref;$('arRefTxt').textContent=r.H&&r.V?'Range check done: circular results are corrected.':r.H||r.V?'One of the two range references is captured.':'No range check: circular results assume the range treats H and V alike.';
   put('arName',arS.name);put('arSep',arS.sep);
@@ -3712,7 +3713,7 @@ const WF={
   tri:(x,top,g)=>WF.p(`M${x},${top}L${x-34},${g}M${x},${top}L${x+34},${g}M${x},${top}L${x+7},${g}`)+WF.l(x-14,top+42,x+14,top+42,'th'),
   lpd:(x,y,dir)=>{let s=WF.l(x-38,y,x+38,y);for(let i=0;i<6;i++){const xi=x-dir*32+dir*12.5*i,h=26-4*i;s+=WF.l(xi,y-h,xi,y+h)}return s},   // side view, beam towards dir
   dip:(x,y)=>WF.l(x,y-38,x,y-4)+WF.l(x,y+4,x,y+38)+`<circle cx="${x}" cy="${y}" r="3" class="hlf"/>`,
-  aut:(x,y)=>`<rect x="${x-10}" y="${y-34}" width="20" height="44" rx="3" class="box"/>`+WF.p(`M${x-10},${y-26}L${x+10},${y-14}M${x-10},${y-14}L${x+10},${y-2}M${x-10},${y-2}L${x+10},${y+10}`,'th'),
+  aut:(x,y)=>`<rect x="${x-12}" y="${y-34}" width="24" height="44" rx="4" class="box"/>`+WF.t(x,y-7,'AUT','m'),
   tt:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="28" ry="6" class="box"/>`,
   gnd:(y)=>WF.l(16,y,624,y,'gnd'),
   // a side view of the range: o.l / o.r = {ant:'lpdR'|'lpdL'|'dip'|'aut', lab, tt}
@@ -3780,21 +3781,21 @@ function wzSetupSteps(){
       ok:d=>+d.sep>0,next:d=>{arS.sep=+d.sep;arSave()}},
     {t:'Tripods and height',html:d=>figSide()+`<ul>
       <li><span class="key">Both antennas at the same height, as high as you can</span> (2 m tripods or higher). At VHF the reflection off the ground is the largest error, and height reduces it.</li>
-      <li>Point the source’s beam (for an LPD, its short-element end) straight at the turntable, with a clear line of sight between them.</li>
+      <li>Point the source’s main beam straight at the turntable, with a clear line of sight between them.</li>
       <li>Level both tripods, and weigh them down if it’s windy.</li></ul>
       <label>Height of both antennas (m)<input type="number" min="0.3" step="any" data-wz="h"></label><p class="status" id="wzRefl"></p>`,
       chg:d=>wzRefl(d),on:d=>wzRefl(d),ok:d=>+d.h>0,next:d=>{arS.h=+d.h;arSave()}},
     {t:'The source antenna',html:d=>figSource()+`
-      <label class="wzopt"><input type="radio" name="wzsrc" value="lpd" data-wz="src"><span><b>LPD (recommended)</b><small>Being directive, it lights up less of the ground and the surroundings.</small></span></label>
-      <label class="wzopt"><input type="radio" name="wzsrc" value="dip" data-wz="src"><span><b>Dipole</b><small>Set each arm to about ${wzFix(.95*lam()/4*100,0)} cm from the feed point for ${wzFix(arS.setup.c,1)} MHz (0.95 × λ/4), then check in VNA mode that its S11 dip is there.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzsrc" value="lpd" data-wz="src"><span><b>A directional antenna (recommended)</b>, such as an LPD or a Yagi<small>Being directive, it lights up less of the ground and the surroundings.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzsrc" value="dip" data-wz="src"><span><b>A dipole</b><small>Set each arm to about ${wzFix(.95*lam()/4*100,0)} cm from the feed point for ${wzFix(arS.setup.c,1)} MHz (0.95 × λ/4), then check in VNA mode that its S11 dip is there.</small></span></label>
       <ul><li>Turn the source about its own beam axis to change polarisation: it keeps pointing at the turntable.</li>
-      <li><span class="key">Turn it clockwise from horizontal to vertical, seen from behind the source</span>: then Fathom’s RHCP and LHCP follow the IEEE convention. If you use the range check, turn its dipole the same way, seen from the same place. Mark both positions on the mount so you can repeat them exactly.</li>
-      <li>The sense check under Polarisation (a dipole at 45°) confirms it, with no antenna of known sense.</li></ul>`,
+      <li><span class="key">Turn it clockwise from horizontal to vertical, seen from behind the source</span>: then Fathom’s RHCP and LHCP follow the IEEE convention. If you use the range check, turn its antenna the same way, seen from the same place. Mark both positions on the mount so you can repeat them exactly.</li>
+      <li>The sense check under Polarisation (a linear antenna at 45°) confirms it, with no antenna of known sense.</li></ul>`,
       next:d=>{arS.src=d.src;arSave()}},
     {t:'Turntable and the antenna under test',html:d=>figTurntable()+`<ul>
       <li>Fix the protractor flat and level on the tripod with <span class="key">0° pointing at the source</span>, and put a pointer on the antenna mount (or the other way round).</li>
       <li>Angles increase clockwise seen from above, like Fathom’s polar plot.</li>
-      <li><b>Azimuth cut:</b> the antenna upright, as it is used. <b>Elevation cut:</b> the antenna on its side, with its top (a QFH’s axis) pointing at the source at 0°.</li>
+      <li><b>Azimuth cut:</b> the antenna upright, as it is used. <b>Elevation cut:</b> the antenna turned onto its side, so the turntable sweeps its vertical plane (for an antenna that looks straight up: its top pointing at the source at 0°).</li>
       <li>Put the antenna’s centre on the rotation axis. If the mount doesn’t allow that, enter the offset for this cut (“${wzE(arCut().name)}”), and Fathom corrects for it.</li></ul>
       <label>Centre offset (cm)<input type="number" min="0" step="any" placeholder="0" data-wz="off"></label><label>Offset direction at 0°<select data-wz="offd"><option value="to">Towards the source</option><option value="away">Away from the source</option><option value="right">To the right (facing the source)</option><option value="left">To the left (facing the source)</option></select></label>`,
       next:d=>{arCut().off={r:Math.max(0,+d.off||0),dir:d.offd||'to'};arSave()}},
@@ -3851,20 +3852,20 @@ function wzRefSteps(){
   const band=()=>fmtF(+$('start').value*1e6)+' to '+fmtF(+$('stop').value*1e6)+', '+$('pts').value+' points';
   return [
     {t:'Choose a method',html:d=>`<p>Pick how to find the gain of the antenna you want to use as a reference. Every method measures across this session’s frequencies (<b>${wzE(band())}</b>); change them under Setup first if needed.</p>
-      <label class="wzopt"><input type="radio" name="wzm" value="sub" data-wz="m"><span><b>${WZM.sub}</b> (recommended for your dipole)<small>A resonant half-wave dipole has a gain of about 2.15 dBi. Measure it, then the antenna to calibrate in exactly the same place. No cable calibration needed, because the cables and the range cancel out. Typically within about ±1 dB.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzm" value="sub" data-wz="m"><span><b>${WZM.sub}</b> (recommended)<small>Measure an antenna whose gain you know (a resonant half-wave dipole, at about 2.15 dBi, is the usual choice), then the antenna to calibrate in exactly the same place. No cable calibration needed, because the cables and the range cancel out. Typically within about ±1 dB.</small></span></label>
       <label class="wzopt"><input type="radio" name="wzm" value="two" data-wz="m"><span><b>${WZM.two}</b><small>If you have two of the same antenna, face them at each other; each has half the measured total. Needs the range cables calibrated (with the Through) and the distance measured carefully.</small></span></label>
-      <label class="wzopt"><input type="radio" name="wzm" value="three" data-wz="m"><span><b>${WZM.three}</b><small>No known antenna needed: measure each pair of three antennas with the same polarisation (e.g. the LPD, the dipole and a second dipole) and solve for all three gains. Needs the range cables calibrated.</small></span></label>
+      <label class="wzopt"><input type="radio" name="wzm" value="three" data-wz="m"><span><b>${WZM.three}</b><small>No known antenna needed: measure each pair of three antennas with the same polarisation (any three linear antennas) and solve for all three gains. Needs the range cables calibrated.</small></span></label>
       <p class="status">All three assume free space. The ground reflection and a short range (${arS.sep} m = ${wzFix(arS.sep/wzLam(),1)} λ) both add error, so mount the antennas high and keep the geometry identical between captures.</p>`},
-    {t:'Name the antenna',html:d=>`<label>Antenna to calibrate<input type="text" data-wz="nm" placeholder="e.g. Small LPD"></label>
-      <label style="display:flex;width:100%">Notes (saved in the file)<input type="text" data-wz="desc" placeholder="e.g. LPD on 2 m tripods, 3 m apart, open field, horizontal"></label>
-      ${d.m==='three'?'<label>Second antenna (B)<input type="text" data-wz="nb" placeholder="e.g. Dipole"></label><label>Third antenna (C)<input type="text" data-wz="nc" placeholder="e.g. Dipole 2"></label>':''}
+    {t:'Name the antenna',html:d=>`<label>Antenna to calibrate<input type="text" data-wz="nm" placeholder="e.g. Reference antenna"></label>
+      <label style="display:flex;width:100%">Notes (saved in the file)<input type="text" data-wz="desc" placeholder="e.g. 2 m tripods, 5 m apart, open field, horizontal"></label>
+      ${d.m==='three'?'<label>Second antenna (B)<input type="text" data-wz="nb" placeholder="e.g. Antenna B"></label><label>Third antenna (C)<input type="text" data-wz="nc" placeholder="e.g. Antenna C"></label>':''}
       <p class="status">It will cover ${wzE(band())}, averaging ${Math.max(2,+arS.setup.avg||1)} sweeps per capture.</p>`,
       ok:d=>!!(d.nm&&d.nm.trim())&&(d.m!=='three'||!!(d.nb&&d.nb.trim()&&d.nc&&d.nc.trim())),next:d=>{d.na=d.nm}},
     // substitution
-    {when:d=>d.m==='sub',t:'Measure the known antenna',demo:()=>['src','dipole'],html:d=>figPair({ant:'lpdR',lab:'Range source (CH0)',sub:'stays put'},{ant:'dip',lab:'Known antenna (CH1)',sub:'where the test antenna goes',tt:true},'the usual separation')+`
+    {when:d=>d.m==='sub',t:'Measure the known antenna',demo:()=>['src','dipole'],html:d=>figPair({ant:'lpdR',lab:'Range source (CH0)',sub:'stays put'},{ant:'dip',lab:'Known antenna (CH1)',sub:'e.g. a half-wave dipole',tt:true},'the usual separation')+`
       <label>Known antenna’s gain<select data-wz="kref"><option value="">A fixed value, entered here</option>${arLib().map(r=>`<option value="${r.id}">${wzE(r.name)} · ${wzE(arRefRange(r))}</option>`).join('')}</select></label>
       <label>Gain (dBi)<input type="number" step="any" data-wz="kg"></label>
-      <p class="status">For a half-wave dipole use 2.15 dBi, with each arm about ${wzFix(.95*wzLam()/4*100,0)} cm from the feed point at ${wzFix(arS.setup.c,1)} MHz (check its S11 dip in VNA mode).</p>
+      <p class="status">For a resonant half-wave dipole use 2.15 dBi, with each arm about ${wzFix(.95*wzLam()/4*100,0)} cm from the feed point at ${wzFix(arS.setup.c,1)} MHz (check its S11 dip in VNA mode).</p>
       <ul><li>Mount the known antenna where the antenna under test normally goes, at the same height, facing the source and matching its polarisation.</li><li>Don’t move the source or the cables from now on.</li></ul>${wzCapBtn('k','Capture the known antenna')}`,
       on:d=>wzCapShow(d,'k'),ok:d=>!!d.cap.k&&(!!d.kref||isFinite(+d.kg))},
     {when:d=>d.m==='sub',t:'Swap in the antenna to calibrate',demo:()=>['src','lpd'],html:d=>figPair({ant:'lpdR',lab:'Range source (CH0)',sub:'unchanged'},{ant:'lpdL',lab:wzE(d.nm||'Antenna')+' (CH1)',sub:'exactly the same place',tt:true},'the same separation')+`
@@ -3872,7 +3873,7 @@ function wzRefSteps(){
       on:d=>wzCapShow(d,'u'),ok:d=>!!d.cap.u},
     // two identical antennas
     {when:d=>d.m==='two',t:'Measure the pair',demo:d=>['lpd','lpd',+d.sep2||arS.sep],html:d=>figPair({ant:'lpdR',lab:wzE(d.nm||'Antenna')+' 1 (CH0)',sub:'source position'},{ant:'lpdL',lab:wzE(d.nm||'Antenna')+' 2 (CH1)',sub:'receive position'},'distance d between their centres')+`
-      <ul><li>Face the two antennas at each other at the same height, with the same polarisation.</li><li>Measure <span class="key">d between their centres</span> carefully (for an LPD, roughly the middle of the boom): a 10% error in d gives about 0.4 dB.</li></ul>
+      <ul><li>Face the two antennas at each other at the same height, with the same polarisation.</li><li>Measure <span class="key">d between their centres</span> carefully (for a long-boom antenna such as a Yagi or LPD, roughly the middle of the boom): a 10% error in d gives about 0.4 dB.</li></ul>
       <label>Distance d (m)<input type="number" min="0.3" step="any" data-wz="sep2"></label>${wzRangeWarn()}${wzCapBtn('p','Capture the pair')}`,
       on:d=>wzCapShow(d,'p'),ok:d=>!!d.cap.p&&+d.sep2>0},
     // three antennas
@@ -3907,9 +3908,9 @@ function wzRefSteps(){
   ];
 }
 
-// -- demo: a QFH-like antenna (RHCP, strongest along its axis, more linear towards the horizon) at 137.9 MHz, 3 m away
+// -- demo: a QFH-like antenna (RHCP, strongest along its axis, more linear towards the horizon) at the session's centre frequency
 const AR_DQFH=4;   // demo: the QFH's peak gain (dBic); the range source is the demo LPD
-const wzDemoG=(k,f)=>{const x=(f-137.9e6)/1e7;const lpd=6.3+.3*Math.sin(2*x);return {src:lpd,dipole:2.15-.25*x*x,lpd,dip2:2.0-.3*x*x}[k]??0};
+const wzDemoG=(k,f)=>{const x=(f-arS.setup.c*1e6)/(.07*arS.setup.c*1e6);const lpd=6.3+.3*Math.sin(2*x);return {src:lpd,dipole:2.15-.25*x*x,lpd,dip2:2.0-.3*x*x}[k]??0};
 function demoRange(f0,f1,n){
   const out={f:[],g:[],s21:[],t:[]};
   if(wzDemo){   // reference wizard: two antennas facing each other (Friis), with a little ground-reflection ripple
@@ -3924,7 +3925,7 @@ function demoRange(f0,f1,n){
   else{R=.42*(1+.12*Math.cos(2*a+.4));L=.2*(1+.35*Math.cos(2*a+1.1));Lph=.7+.5*Math.sin(a)}
   const s=Math.SQRT1_2,Lc=[L*Math.cos(Lph),L*Math.sin(Lph)],H=[(R+Lc[0])*s,Lc[1]*s],V=[Lc[1]*s,(R-Lc[0])*s];
   for(let i=0;i<n;i++){
-    const f=f0+(f1-f0)*i/(n-1),q=1/Math.sqrt(1+((f-137.9e6)/4e6)**2),base=10**((wzDemoG('src',f)+AR_DQFH)/20)*C0/(4*Math.PI*f*G.R)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
+    const f=f0+(f1-f0)*i/(n-1),fc=arS.setup.c*1e6,q=1/Math.sqrt(1+((f-fc)/(.03*fc))**2),base=10**((wzDemoG('src',f)+AR_DQFH)/20)*C0/(4*Math.PI*f*G.R)*q*(arDemoRef?1:G.R/G.d),ph=-2*Math.PI*f*(arDemoRef?G.R:G.d)/C0;
     const rg=(arDemoRef||arPol)==='H'?[.92,0]:[Math.cos(.17),Math.sin(.17)];   // the demo range treats H and V slightly differently (−0.7 dB, 10°)
     let z=arDemoRef?[10**((2.15-AR_DQFH)/20)*(arDemoSc?Math.SQRT1_2*(arDemoRef==='V'&&arDemoSc==='r'?-1:1):1),0]:(arPol==='H'?H:V);   // range check (and sense check): a dipole on the turntable
     z=[z[0]*rg[0]-z[1]*rg[1],z[0]*rg[1]+z[1]*rg[0]];
