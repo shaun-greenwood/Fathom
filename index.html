@@ -847,7 +847,7 @@ function drawSmith(cv){
   [.2,.5,1,2,5].forEach(r=>{x.beginPath();x.arc(cx+R*r/(1+r),cy,R/(1+r),0,7);x.stroke();
     [1,-1].forEach(s=>{x.beginPath();x.arc(cx+R,cy-s*R/r,R/r,0,7);x.stroke()})});
   x.restore();
-  drawStoredSmith(x,cx,cy,R);x.strokeStyle=css('--t2');x.lineWidth=2;x.beginPath();
+  drawStoredSmith(x,cx,cy,R);x.strokeStyle=css('--t1');x.lineWidth=2;x.beginPath();   // S11, the same colour as S11 on the other plots
   sw.g.forEach((g,i)=>{const X=cx+g[0]*R,Y=cy-g[1]*R;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
   drawMarksSmith(x,cx,cy,R);
 }
