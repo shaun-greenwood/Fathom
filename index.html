@@ -93,7 +93,29 @@ button[aria-pressed="true"]{background:var(--t1);color:var(--on1,#fff);border-co
 .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .phead h2{margin:0}
 .brandname{letter-spacing:.01em}
-.brandname span{font-weight:400;color:var(--mute);font-size:.72em;margin-left:.35em;letter-spacing:0}
+.brandname span{font-weight:400;color:var(--mute);font-size:.68em;margin-left:.5em;letter-spacing:0}
+/* the logo (L1): the icon, Fathom, and the descriptor; the icon takes each theme's colours */
+h1.brandname{display:inline-flex;align-items:center;font-size:22px;letter-spacing:-.01em}
+.brandicon{width:1.36em;height:1.36em;flex:none;margin-right:.42em}
+.brandicon .bi-t,.brandicon .bi-c{fill:var(--bi-t,#152328);stroke:var(--bi-e,none);stroke-width:1.5}
+.brandicon .bi-c,.brandicon .bi-s{display:none}
+.brandicon .bi-s{fill:var(--bi-s,none)}
+.brandicon .bi-f{fill:var(--bi-f,#fff)}
+.brandicon .bi-d{fill:none;stroke:var(--bi-d,#4fd1c1);stroke-width:4.6;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bi-t:#182225;--bi-e:#2f3f42;--bi-f:#dce8e5;--bi-d:#4fd1c1}}
+:root[data-theme="dark"]{--bi-t:#182225;--bi-e:#2f3f42;--bi-f:#dce8e5;--bi-d:#4fd1c1}
+:root[data-theme="crt"]{--bi-t:#1f2321;--bi-e:#b7bcb0;--bi-s:#041a0b;--bi-f:#9dffa8;--bi-d:#ffd24a}
+:root[data-theme="crt"] .brandicon .bi-s{display:inline}
+:root[data-theme="terminal"]{--bi-t:#14100a;--bi-e:#54390d;--bi-f:#ffb52e;--bi-d:#fff0c8}
+:root[data-theme="cyberpunk"]{--bi-t:#150a35;--bi-e:#00f0ff;--bi-f:#e6f3ff;--bi-d:#ff2a9d}
+:root[data-theme="cyberpunk"] .brandicon .bi-t{display:none}:root[data-theme="cyberpunk"] .brandicon .bi-c{display:inline}
+:root[data-theme="steampunk"]{--bi-t:#35251a;--bi-e:#d9a441;--bi-f:#f0dfba;--bi-d:#d9a441}
+:root[data-theme="disney"]{--bi-t:#ffffff;--bi-e:#b6c7ee;--bi-f:#162a6b;--bi-d:#1f5fd1}
+/* the logo looks the same in every theme: the themes' own title decorations don't apply to it */
+:root[data-theme] h1.brandname{display:inline-flex;background:none;border:0;padding:0;border-radius:0;box-shadow:none;text-transform:none;text-shadow:none;font-variant:normal;font-style:normal;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em;font-size:22px;color:var(--ink)}
+:root[data-theme] h1.brandname::before,:root[data-theme] h1.brandname::after{content:none}
+:root[data-theme="crt"] h1.brandname span{color:#262d29}
+@media (max-width:420px){h1.brandname,:root[data-theme] h1.brandname{font-size:19px}}
 .qtag{font-weight:600;color:var(--ink)!important;margin-top:2px!important}
 .pctl{display:flex;gap:6px;align-items:center}
 .pdel{width:34px;height:34px;padding:0;font-size:20px;line-height:1;border-radius:8px;flex:none}
@@ -380,7 +402,7 @@ body.qon{overflow:hidden}
 <header>
   <div class="brand"><button id="burger" aria-label="Menu" aria-haspopup="true" aria-expanded="false">☰</button>
     <div class="menu" id="menu" hidden><button id="menuHome">Quick tasks…</button><div class="status" style="padding:2px 8px">Mode</div><div id="modeList" style="display:flex;flex-direction:column;gap:2px"></div><button id="menuCal" class="vo">Calibration…</button><button id="menuClr" class="vo">Discard calibration</button><div class="status" style="padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--line)">Colour scheme</div><div id="themeList" style="display:flex;flex-direction:column;gap:2px"></div><div class="status" style="padding:6px 8px 2px;margin-top:4px;border-top:1px solid var(--line)">Layout</div><div id="layoutList" style="display:flex;flex-direction:column;gap:2px"></div></div>
-    <h1 class="brandname">Fathom <span>RF analyser</span></h1></div>
+    <h1 class="brandname"><svg class="brandicon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="bi-t" d="M7.75 0.75H56.25A7 7 0 0 1 63.25 7.75V56.25A7 7 0 0 1 56.25 63.25H7.75A7 7 0 0 1 0.75 56.25V7.75A7 7 0 0 1 7.75 0.75Z"/><path class="bi-c" d="M12.75 0.75H63.25V51.25L51.25 63.25H0.75V12.75Z"/><path class="bi-s" d="M8 5H56A3 3 0 0 1 59 8V56A3 3 0 0 1 56 59H8A3 3 0 0 1 5 56V8A3 3 0 0 1 8 5Z"/><path class="bi-f" d="M17 12H48V20H25V52H17Z"/><path class="bi-d" d="M25.00 32.00C25.12 32.00 25.48 32.00 25.72 32.00C25.96 32.00 26.20 32.00 26.44 32.00C26.68 32.01 26.92 32.01 27.16 32.01C27.40 32.02 27.64 32.02 27.88 32.04C28.11 32.05 28.35 32.06 28.59 32.09C28.83 32.12 29.07 32.15 29.31 32.20C29.55 32.26 29.79 32.33 30.03 32.44C30.27 32.54 30.51 32.67 30.75 32.86C30.99 33.05 31.23 33.27 31.47 33.56C31.71 33.85 31.95 34.20 32.19 34.62C32.43 35.04 32.67 35.53 32.91 36.06C33.15 36.59 33.39 37.21 33.62 37.81C33.86 38.42 34.10 39.09 34.34 39.68C34.58 40.28 34.82 40.90 35.06 41.38C35.30 41.86 35.54 42.30 35.78 42.57C36.02 42.84 36.26 43.00 36.50 43.00C36.74 43.00 36.98 42.84 37.22 42.57C37.46 42.30 37.70 41.86 37.94 41.38C38.18 40.90 38.42 40.28 38.66 39.68C38.90 39.09 39.14 38.42 39.38 37.81C39.61 37.21 39.85 36.59 40.09 36.06C40.33 35.53 40.57 35.04 40.81 34.62C41.05 34.20 41.29 33.85 41.53 33.56C41.77 33.27 42.01 33.05 42.25 32.86C42.49 32.67 42.73 32.54 42.97 32.44C43.21 32.33 43.45 32.26 43.69 32.20C43.93 32.15 44.17 32.12 44.41 32.09C44.65 32.06 44.89 32.05 45.12 32.04C45.36 32.02 45.60 32.02 45.84 32.01C46.08 32.01 46.32 32.01 46.56 32.00C46.80 32.00 47.04 32.00 47.28 32.00C47.52 32.00 47.88 32.00 48.00 32.00"/></svg>Fathom <span>RF analyser</span></h1></div>
   <div class="status" id="status">Source: <b>demo antenna</b></div>
 </header>
 
@@ -676,7 +698,7 @@ body.qon{overflow:hidden}
 
 <section id="home" class="qov" hidden aria-label="Quick tasks">
  <div class="qwrap">
-  <div class="qtop"><div><h1 class="qh brandname">Fathom <span>RF analyser</span></h1><p class="qsub qtag">Quick tasks</p><p class="qsub" id="hStat"></p></div><button id="hConn" class="qbtn go">Connect</button></div>
+  <div class="qtop"><div><h1 class="qh brandname"><svg class="brandicon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="bi-t" d="M7.75 0.75H56.25A7 7 0 0 1 63.25 7.75V56.25A7 7 0 0 1 56.25 63.25H7.75A7 7 0 0 1 0.75 56.25V7.75A7 7 0 0 1 7.75 0.75Z"/><path class="bi-c" d="M12.75 0.75H63.25V51.25L51.25 63.25H0.75V12.75Z"/><path class="bi-s" d="M8 5H56A3 3 0 0 1 59 8V56A3 3 0 0 1 56 59H8A3 3 0 0 1 5 56V8A3 3 0 0 1 8 5Z"/><path class="bi-f" d="M17 12H48V20H25V52H17Z"/><path class="bi-d" d="M25.00 32.00C25.12 32.00 25.48 32.00 25.72 32.00C25.96 32.00 26.20 32.00 26.44 32.00C26.68 32.01 26.92 32.01 27.16 32.01C27.40 32.02 27.64 32.02 27.88 32.04C28.11 32.05 28.35 32.06 28.59 32.09C28.83 32.12 29.07 32.15 29.31 32.20C29.55 32.26 29.79 32.33 30.03 32.44C30.27 32.54 30.51 32.67 30.75 32.86C30.99 33.05 31.23 33.27 31.47 33.56C31.71 33.85 31.95 34.20 32.19 34.62C32.43 35.04 32.67 35.53 32.91 36.06C33.15 36.59 33.39 37.21 33.62 37.81C33.86 38.42 34.10 39.09 34.34 39.68C34.58 40.28 34.82 40.90 35.06 41.38C35.30 41.86 35.54 42.30 35.78 42.57C36.02 42.84 36.26 43.00 36.50 43.00C36.74 43.00 36.98 42.84 37.22 42.57C37.46 42.30 37.70 41.86 37.94 41.38C38.18 40.90 38.42 40.28 38.66 39.68C38.90 39.09 39.14 38.42 39.38 37.81C39.61 37.21 39.85 36.59 40.09 36.06C40.33 35.53 40.57 35.04 40.81 34.62C41.05 34.20 41.29 33.85 41.53 33.56C41.77 33.27 42.01 33.05 42.25 32.86C42.49 32.67 42.73 32.54 42.97 32.44C43.21 32.33 43.45 32.26 43.69 32.20C43.93 32.15 44.17 32.12 44.41 32.09C44.65 32.06 44.89 32.05 45.12 32.04C45.36 32.02 45.60 32.02 45.84 32.01C46.08 32.01 46.32 32.01 46.56 32.00C46.80 32.00 47.04 32.00 47.28 32.00C47.52 32.00 47.88 32.00 48.00 32.00"/></svg>Fathom <span>RF analyser</span></h1><p class="qsub qtag">Quick tasks</p><p class="qsub" id="hStat"></p></div><button id="hConn" class="qbtn go">Connect</button></div>
   <div class="qcards">
    <button class="qcard" data-task="vswr"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V16M12 6l12 10 12-10M16 44h16"/><path d="M8 22a18 18 0 0 1 0-12M40 22a18 18 0 0 0 0-12" opacity=".6"/></svg><span><b>Antenna VSWR</b><small>Where your antenna is better than 2:1</small></span></button>
    <button class="qcard" data-task="match"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M5 24h38"/><circle cx="32" cy="24" r="11" opacity=".6"/><circle cx="30" cy="20" r="3" fill="currentColor"/></svg><span><b>Antenna match</b><small>Impedance, resonance and a matching network</small></span></button>
