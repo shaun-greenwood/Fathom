@@ -1,0 +1,33 @@
+{
+  "name": "Fathom · RF analyser",
+  "short_name": "Fathom",
+  "description": "An RF analyser in the browser for NanoVNA and tinySA.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9ece5",
+  "theme_color": "#152328",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/fathom.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
