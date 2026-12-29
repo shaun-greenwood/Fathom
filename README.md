@@ -76,3 +76,27 @@ The icon is a slate F whose middle bar is a magnitude dip. Everything is in `ico
 - `apple-touch-icon.png`: iPhone and iPad home screen.
 - `fathom-tab*.svg`, `favicon-*.png`: a heavier version for browser tabs. The tab icon follows the chosen colour theme; the app icon stays the brand version, because operating systems keep their own copy once the app is installed.
 
+## Desktop launchers
+
+Fathom is one HTML file, so it runs straight from a folder. The scripts in `launchers/` add a **Fathom** icon that opens it in its own Chrome, Chromium, Edge or Brave window (those browsers support Web Serial; Firefox and Safari don't). Keep the scripts in `launchers/`, next to `index.html` and `icons/`, and run them again if you move the folder.
+
+**Linux** (no root needed):
+
+```sh
+cd launchers
+./install-linux.sh             # adds Fathom to the applications menu
+./install-linux.sh --desktop   # also puts an icon on the desktop
+./install-linux.sh --uninstall
+```
+
+It finds Chrome, Chromium, Edge or Brave (or use `FATHOM_BROWSER=/path/to/browser`), installs the icon, writes `~/.local/share/applications/fathom.desktop`, and warns about the usual connection blockers:
+
+- Your user needs to be in the `dialout` group (`uucp` on Arch) to open the NanoVNA's serial port: `sudo usermod -aG dialout $USER`, then log out and in.
+- Snap Chromium (Ubuntu) may need `sudo snap connect chromium:raw-usb`, and can only open files in your home folder. A Flatpak browser usually can't reach serial ports at all.
+
+**macOS**: `./install-macos.sh` makes `~/Applications/Fathom.app`; drag it to the Dock if you like.
+
+**Windows**: in the `launchers` folder run `powershell -ExecutionPolicy Bypass -File install-windows.ps1`. It adds Fathom to the desktop and Start menu, using Chrome if it's installed, otherwise Edge.
+
+All three give Fathom its own browser profile (on Linux, `~/.local/share/fathom/browser-profile`). That makes it a separate window with its own taskbar icon, and keeps its settings, calibrations and serial-port permissions together. Calibrations saved while running Fathom in your normal browser don't carry over: save them to a file there and load them in the launcher's window.
+
